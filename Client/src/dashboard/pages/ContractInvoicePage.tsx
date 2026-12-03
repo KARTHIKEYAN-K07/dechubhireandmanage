@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo } from 'react';
 import type { Contract, ContractStatus, Invoice, InvoiceStatus } from '../types/dashboard.type';
 import { getContracts, getInvoices, approveInvoice, disputeInvoice, countersignContract } from '../api/dashboard.api';
 import ProjectContractsSection from '../components/ProjectContractsSection';
-import AppLoader from '../../components/common/AppLoader';
+import AppLoader, { AppLoaderWheel } from '../../components/common/AppLoader';
 
 function getContractDownloadName(contract: Contract): string {
   const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -23,7 +23,7 @@ function getPdfCellContent(
         onClick={() => { void onCountersign(); }}
         disabled={countersigningId === contract._id}
       >
-        {countersigningId === contract._id ? 'Signing...' : 'Countersign'}
+        {countersigningId === contract._id ? <><AppLoaderWheel compact /> { 'Signing...' }</> : 'Countersign'}
       </button>
     );
   }
@@ -134,7 +134,7 @@ export function ContractsPage() {
           </div>
         </div>
         <div className="db-page-actions">
-          <button type="button" className="db-btn-secondary" disabled={exporting} onClick={() => void exportAllContracts()}>{exporting ? 'Downloading...' : 'Export contracts'}</button>
+          <button type="button" className="db-btn-secondary" disabled={exporting} onClick={() => void exportAllContracts()}>{exporting ? <><AppLoaderWheel compact /> { 'Downloading...' }</> : 'Export contracts'}</button>
         </div>
       </div>
 
@@ -442,7 +442,7 @@ export function InvoicesPage() {
                         </td>
                         <td><span className={badgeCls}>{badgeLabel}</span></td>
                         <td>
-                          <button type="button" className="db-btn-secondary db-btn-sm" disabled={Boolean(downloading)} onClick={() => void downloadInvoice(inv)}>{downloading === inv._id ? 'Downloading...' : 'Download invoice'}</button>
+                          <button type="button" className="db-btn-secondary db-btn-sm" disabled={Boolean(downloading)} onClick={() => void downloadInvoice(inv)}>{downloading === inv._id ? <><AppLoaderWheel compact /> { 'Downloading...' }</> : 'Download invoice'}</button>
                           {inv.status === 'paid' ? <span className="db-badge db-badge-active" style={{ marginLeft: 8 }}>Paid</span> : <a href="/dashboard?tab=payroll" className="db-btn-secondary db-btn-sm" style={{ marginLeft: 8 }}>Payroll</a>}
                           {inv.status === 'submitted' && (
                             <div style={{ display: 'flex', gap: 6 }}>

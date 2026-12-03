@@ -1,3 +1,5 @@
+import { Project } from '../models/Project';
+import { TalentRequestContract } from '../models/TalentRequestContract';
 import {adminUpdateAttention,readAdminUpdateAttention} from '../controllers/dashboardUpdateAttention.controller';
 import {adminWorkUpdates,reviewAdminWorkUpdate,reviewWorkUpdateFile,workUpdateProjects,readWorkUpdates} from '../controllers/workUpdateReview.controller';
 import {createAdminProjectTask} from '../controllers/projects.controller';
@@ -11,7 +13,7 @@ import { reviewContractorInvoice } from '../controllers/adminInvoices.controller
 import { downloadPaymentProof, paymentProofInfo } from '../controllers/paymentProof.controller';
 import { listProjectKyc, downloadWorkerKyc } from '../controllers/adminVerification.controller';
 import { adminDocumentFile, adminProjectDocuments, uploadProjectDocument, reviewProjectDocument } from '../controllers/documents.controller';
-import { AppError } from '../utils/response';
+import { AppError, Errors, ok } from '../utils/response';
 import multer from 'multer';
 import { listAdminInvoices, downloadAdminInvoice, sendInvoiceToClient, retryInvoiceEmail } from '../controllers/adminInvoices.controller';
 import { Router } from 'express';
@@ -84,6 +86,25 @@ router.get('/projects/:id/kyc', listProjectKyc);
 router.get('/workers/:id/kyc/:field/file', downloadWorkerKyc);
 router.post('/projects', createProject);
 router.post('/projects/:id/send-contract', sendProjectContract);
+router.get('/projects/:id/contract-signature/:party', async (req, res, next) => {
+  try {
+    const project = await Project.findById(req.params.id).select('+clientSignature +talentSignatures');
+    if (!project) throw Errors.NotFound('Project');
+    const signature = req.params.party === 'client' ? project.clientSignature
+      : project.talentSignatures?.find(item => String(item.workerId) === req.params.party)?.signature;
+    if (!signature) throw Errors.NotFound('Saved signature');
+    res.setHeader('Cache-Control', 'private, no-store');
+    ok(res, signature);
+  } catch (error) { next(error); }
+});
+router.get('/talent-requests/:requestId/talent-contract/:workerId/signature', async (req, res, next) => {
+  try {
+    const contract = await TalentRequestContract.findOne({ requestId: req.params.requestId, workerId: req.params.workerId }).select('+signature');
+    if (!contract?.signature) throw Errors.NotFound('Saved signature');
+    res.setHeader('Cache-Control', 'private, no-store');
+    ok(res, contract.signature);
+  } catch (error) { next(error); }
+});
 router.get('/talent-requests/:requestId/talent-contract/:workerId',getRequestTalentContract);
 router.post('/talent-requests/:requestId/talent-contract/:workerId',sendRequestTalentContract);
 router.get('/projects/:id/talent-contract/:workerId',getTalentProjectContract);

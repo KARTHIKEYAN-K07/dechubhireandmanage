@@ -310,6 +310,11 @@ const megaMenus = {
   },
 };
 
+const navigationItems = Object.entries(megaMenus).flatMap(entry => entry[0] === 'Solutions'
+  ? [entry, ['Case studies', { href: '/case-studies' }], ['Pricing', { href: '/pricing/' }]]
+  : [entry]);
+
+
 function ChevronDownIcon({ open = false }) {
   return (
     <svg
@@ -637,7 +642,7 @@ function Header({showOfferBanner=false}={}) {
           <div className="MuiBox-root mui-geidku" id="navbar-category-area" />
 
           <div className="MuiBox-root mui-f5u9bk">
-            {Object.entries(megaMenus).flatMap(entry=>entry[0]==='Solutions'?[entry,['Case studies',{href:'/case-studies'}]]:[entry]).map(([label, menu]) => {
+            {navigationItems.map(([label, menu]) => {
               if(menu.href)return <div key={label} className="MuiBox-root mui-1d9b0hw"><a href={menu.href} className="mui-1moi9ht" onClick={event=>handleInternalNavigation(event,menu.href)}>{label}</a></div>;
               const open = activeDropdown === label;
               const closing = closingDropdown === label;
@@ -973,11 +978,6 @@ function Header({showOfferBanner=false}={}) {
                 </div>
               );
             })}
-            <div className="MuiBox-root mui-1d9b0hw">
-              <a href="/pricing/" className="mui-1moi9ht" onClick={(event) => handleInternalNavigation(event, "/pricing/")}>
-                Pricing
-              </a>
-            </div>
             <div className="MuiBox-root mui-1d9b0hw" hidden>
               <a href="/marketplace" className="mui-1moi9ht" onClick={(event) => handleInternalNavigation(event, "/marketplace")}>
                 Marketplace
@@ -1018,7 +1018,7 @@ function Header({showOfferBanner=false}={}) {
             }}
           >
             <div style={{ display: "grid", gap: "12px" }}>
-              {Object.entries(megaMenus).flatMap(entry=>entry[0]==='Solutions'?[entry,['Case studies',{href:'/case-studies'}]]:[entry]).map(([label, menu]) => (menu.href ? <a key={label} href={menu.href} className="mui-15k05j0" onClick={event=>handleInternalNavigation(event,menu.href)}>{label}</a> :
+              {navigationItems.map(([label, menu]) => (menu.href ? <a key={label} href={menu.href} className="mui-15k05j0" onClick={event=>handleInternalNavigation(event,menu.href)}>{label}</a> :
                 <div key={label} style={{ borderBottom: "1px solid rgba(27, 27, 27, 0.08)", paddingBottom: "12px" }}>
                   <p style={{ margin: "0 0 8px", fontWeight: 600, fontSize: "15px" }}>{label}</p>
                   <div style={{ display: "grid", gap: "8px" }}>
@@ -1037,9 +1037,6 @@ function Header({showOfferBanner=false}={}) {
                   </div>
                 </div>
               ))}
-              <a href="/pricing/" className="mui-15k05j0" onClick={(event) => handleInternalNavigation(event, "/pricing/")}>
-                Pricing
-              </a>
             </div>
           </div>
         ) : null}

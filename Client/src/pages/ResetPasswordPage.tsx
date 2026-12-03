@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../components/common/AppLoader';
 import BridgeLogo from '../components/common/BridgeLogo';
 import './bridge-login.css';
 import { useMemo, useState } from 'react';
@@ -238,7 +239,7 @@ export default function ResetPasswordPage() {
               </div>
 
               <button className="login-submit" onClick={handleSubmit} disabled={loading}>
-                {loading ? <><span className="login-spinner" /> Updating password...</> : 'Reset password'}
+                {loading ? <><AppLoaderWheel compact /> Updating password...</> : 'Reset password'}
               </button>
             </>
           )}

@@ -1,3 +1,5 @@
+import BridgeLogo from '../../components/common/BridgeLogo';
+import AppLoader, { AppLoaderWheel } from '../../components/common/AppLoader';
 import useAdminUpdateAttention from '../../components/useAdminUpdateAttention';
 import MonthlyInvoices from './MonthlyInvoices';
 import AttentionDot from '../../components/AttentionDot';
@@ -102,8 +104,9 @@ export default function TalentRequestsPage({ onLogout, onOpenRequest }: TalentRe
   const approvedCount = items.filter((item) => !isHired(item) && ['approved', 'candidate_selected', 'hire_started'].includes(item.status)).length;
   const hiredCount = items.filter(isHired).length;
 
-  if(showInvoices)return <div className="atr-root"><header className="atr-hero"><div className="atr-hero-copy"><span className="atr-kicker">Admin cockpit</span><h1>Invoices</h1><p>Monthly client billing across your projects.</p></div><div className="atr-hero-actions"><button className="atr-logout" onClick={()=>{setShowInvoices(false);window.history.replaceState({},'','/admin/talent-requests');}}>Back to talent requests</button><button className="atr-logout" onClick={onLogout}>Logout</button></div></header><main className="atr-main"><MonthlyInvoices unreadUpdates={invoiceUpdates}/></main></div>;
-  if(showEquipment)return <div className="atr-root"><header className="atr-hero"><div className="atr-hero-copy"><span className="atr-kicker">Admin cockpit</span><h1>Equipment</h1></div><div className="atr-hero-actions"><button className="atr-logout" type="button" onClick={()=>{setShowEquipment(false);const params=new URLSearchParams(window.location.search);params.delete('equipment');window.history.replaceState({},'','/admin/talent-requests'+(params.size?'?'+params.toString():''));}}>Back to talent requests</button><button className="atr-logout" onClick={onLogout}>Logout</button></div></header><main className="atr-main"><EquipmentSection role="admin"/></main></div>;
+  const homeLogo = <a className="atr-home-logo" href="https://dechub.ai/" aria-label="Bridge homepage"><BridgeLogo /></a>;
+  if(showInvoices)return <div className="atr-root"><header className="atr-hero"><div className="atr-hero-copy">{homeLogo}<span className="atr-kicker">Admin cockpit</span><h1>Invoices</h1><p>Monthly client billing across your projects.</p></div><div className="atr-hero-actions"><button className="atr-logout" onClick={()=>{setShowInvoices(false);window.history.replaceState({},'','/admin/talent-requests');}}>Back to talent requests</button><button className="atr-logout" onClick={onLogout}>Logout</button></div></header><main className="atr-main"><MonthlyInvoices unreadUpdates={invoiceUpdates}/></main></div>;
+  if(showEquipment)return <div className="atr-root"><header className="atr-hero"><div className="atr-hero-copy">{homeLogo}<span className="atr-kicker">Admin cockpit</span><h1>Equipment</h1></div><div className="atr-hero-actions"><button className="atr-logout" type="button" onClick={()=>{setShowEquipment(false);const params=new URLSearchParams(window.location.search);params.delete('equipment');window.history.replaceState({},'','/admin/talent-requests'+(params.size?'?'+params.toString():''));}}>Back to talent requests</button><button className="atr-logout" onClick={onLogout}>Logout</button></div></header><main className="atr-main"><EquipmentSection role="admin"/></main></div>;
   return (
     <div className="atr-root">
       <div className="atr-background" aria-hidden="true">
@@ -114,7 +117,7 @@ export default function TalentRequestsPage({ onLogout, onOpenRequest }: TalentRe
 
       <header className="atr-hero">
         <div className="atr-hero-copy">
-          <span className="atr-kicker">Admin cockpit</span>
+          {homeLogo}<span className="atr-kicker">Admin cockpit</span>
           <h1>Talent requests{(badge>0||Object.values(projectUnread).some(count=>count>0))&&<AttentionDot/>}</h1>
           <p>
             Review incoming hiring demand, track pipeline movement, and respond quickly with a cleaner
@@ -127,7 +130,7 @@ export default function TalentRequestsPage({ onLogout, onOpenRequest }: TalentRe
             <span className="atr-badge-label">Unread queue</span>
             <strong>{badge}</strong>
           </div>
-          <button className="atr-logout" type="button" onClick={()=>void connectGoogleCalendar()} disabled={calendarConnecting}>{calendarConnecting?'Connecting…':calendarConnection?.connected?'Reconnect Google Calendar':'Connect Google Calendar'}</button><button className="atr-logout" type="button" onClick={()=>{setShowInvoices(true);window.history.replaceState({},'','/admin/talent-requests?invoices=all');}}>Invoices{invoiceUpdates.length>0&&<AttentionDot label="Unread invoice updates"/>}</button><button className="atr-logout" type="button" onClick={()=>{setShowEquipment(true);window.history.replaceState({},'','/admin/talent-requests?equipment=all');}}>Equipment{equipmentUnread&&<AttentionDot label="New equipment request or client decision"/>}</button><button className="atr-logout" onClick={onLogout}>Logout</button>
+          <button className="atr-logout" type="button" onClick={()=>void connectGoogleCalendar()} disabled={calendarConnecting}>{calendarConnecting?<><AppLoaderWheel compact /> { 'Connecting…' }</>:calendarConnection?.connected?'Reconnect Google Calendar':'Connect Google Calendar'}</button><button className="atr-logout" type="button" onClick={()=>{setShowInvoices(true);window.history.replaceState({},'','/admin/talent-requests?invoices=all');}}>Invoices{invoiceUpdates.length>0&&<AttentionDot label="Unread invoice updates"/>}</button><button className="atr-logout" type="button" onClick={()=>{setShowEquipment(true);window.history.replaceState({},'','/admin/talent-requests?equipment=all');}}>Equipment{equipmentUnread&&<AttentionDot label="New equipment request or client decision"/>}</button><button className="atr-logout" onClick={onLogout}>Logout</button>
         </div>
       </header>
       {calendarMessage&&<p className="atr-main" role="status">{calendarMessage}</p>}
@@ -179,7 +182,7 @@ export default function TalentRequestsPage({ onLogout, onOpenRequest }: TalentRe
                 </tr>
               </thead>
               <tbody>
-                {items.length===0&&<tr><td colSpan={7}>{loading?'Loading talent requests?':loadError?'Requests could not be loaded.':'No talent requests yet.'}</td></tr>}
+                {items.length===0&&<tr><td colSpan={7}>{loading?<AppLoader variant="compact" label="Loading talent requests" />:loadError?'Requests could not be loaded.':'No talent requests yet.'}</td></tr>}
                 {items.map((it) => (
                   <tr
                     key={it._id}

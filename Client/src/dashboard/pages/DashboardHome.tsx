@@ -211,7 +211,7 @@ export default function DashboardHome({ onNavigate }: Props) {
   };
 
   if (loading) {
-    return <AppLoader label="Loading dashboard" variant="inline" />;
+    return <AppLoader label="Loading dashboard" />;
   }
 
   const projectWorkerCount = new Set(projects.flatMap(project => [

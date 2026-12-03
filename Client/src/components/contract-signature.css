@@ -1,0 +1,160 @@
+.bridge-signature-dialog {
+  box-sizing: border-box;
+  width: min(92vw, 580px);
+  max-height: 90dvh;
+  margin: auto;
+  padding: 22px;
+  overflow: auto;
+  border: 1px solid #dce4f0;
+  border-radius: 16px;
+  background: #fff;
+  color: #182640;
+}
+.bridge-signature-dialog::backdrop { background: rgb(16 26 46 / 52%); backdrop-filter: blur(3px); }
+.bridge-signature-dialog h2 { margin: 0 0 8px; font-size: 1.25rem; }
+.bridge-signature-dialog fieldset { display: grid; gap: 10px; border: 0; margin: 12px 0; padding: 0; min-width: 0; }
+.bridge-signature-dialog label { display: grid; gap: 5px; font-weight: 600; }
+.bridge-signature-dialog label.bridge-signature-agreement {
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  font-weight: 400;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.bridge-signature-dialog .bridge-signature-agreement input[type="checkbox"] {
+  appearance: auto;
+  box-sizing: border-box;
+  width: 18px;
+  min-width: 0;
+  height: 18px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  accent-color: #263d82;
+  cursor: inherit;
+}
+.bridge-signature-dialog input:not([type="checkbox"]) { padding: 8px; border: 1px solid #dce4f0; border-radius: 8px; width: 100%; }
+.bridge-signature-dialog canvas, .bridge-signature-dialog img { display: block; width: 100%; max-height: 180px; object-fit: contain; border: 1px solid #dce4f0; border-radius: 8px; background: #fff; }
+.bridge-signature-dialog canvas { touch-action: none; cursor: crosshair; }
+.bridge-signature-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bridge-signature-dialog footer { justify-content: flex-end; margin-top: 16px; }
+.bridge-signature-dialog button, .bridge-view-signature { padding: 7px 11px; border: 1px solid #bdc9de; border-radius: 8px; background: #eef3ff; color: #233962; cursor: pointer; }
+.bridge-signature-dialog button[aria-pressed="true"], .bridge-signature-dialog button[type="submit"] { background: #263d82; color: #fff; }
+.bridge-signature-dialog button:disabled { opacity: .5; cursor: default; }
+.bridge-view-signature { margin-inline-start: 8px; }
+.bridge-signature-error { color: #9e2525; }
+.contract-terms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(135px,100%),1fr)); gap: 12px; margin: 12px 0; }
+.contract-terms-grid dt { font-weight: 650; }
+.contract-terms-grid dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.contract-conditions { white-space: pre-wrap; overflow-wrap: anywhere; }
+.atd-talent-contract .contract-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.atd-talent-contract .contract-form-wide { grid-column: 1 / -1; }
+.atd-talent-contract .contract-form-grid select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #456078;
+  border-radius: 8px;
+  background: #172a40;
+  color: #e5eef8;
+  font: inherit;
+}
+@media (max-width: 540px) {
+  .atd-talent-contract .contract-form-grid { grid-template-columns: 1fr; }
+}
+
+/* Contract cards in the client and talent dashboards */
+.db-project-contracts .db-project-contract-card,
+.ctp-contracts .ctp-card {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #dbe4ef;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+
+.db-project-contracts .db-contract-header,
+.ctp-contracts .ctp-project-heading {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5ebf3;
+}
+
+.db-project-contracts .db-contract-title-row,
+.db-project-contracts .db-contract-header-actions,
+.db-project-contracts .db-contract-review-actions {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.db-project-contract-card .contract-terms-grid,
+.ctp-contracts .contract-terms-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #e5ebf3;
+  border-radius: 12px;
+  background: #f7f9fc;
+}
+
+.db-project-contract-card .contract-terms-grid dt,
+.ctp-contracts .contract-terms-grid dt {
+  color: #53647b;
+  font-size: 0.8125rem;
+}
+
+.db-project-contract-card .contract-terms-grid dd,
+.ctp-contracts .contract-terms-grid dd {
+  color: #182640;
+  font-weight: 600;
+}
+
+.db-project-contract-card :is(p, li),
+.ctp-contracts .ctp-card :is(p, li) { line-height: 1.6; }
+
+.db-project-contract-card ul,
+.ctp-contracts .ctp-card ul { padding-inline-start: 1.25rem; }
+
+.db-project-contract-card .db-contract-review-callout,
+.ctp-contracts .ctp-accept {
+  padding: 14px 16px;
+  border: 1px solid #e0e8f2;
+  border-radius: 12px;
+  background: #f7f9fc;
+}
+
+.ctp-contracts .ctp-layout aside button { overflow-wrap: anywhere; }
+
+.ctp-contracts .ctp-project-heading > .ctp-completed-label,
+.ctp-contracts .ctp-contract-status {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ecf5fc;
+  color: #244b6c;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.ctp-contracts .ctp-contract-status.accepted { background: #edf8f1; color: #17633c; }
+
+.ctp-contracts .ctp-accept button {
+  padding: 10px 14px;
+  border: 1px solid #122942;
+  border-radius: 8px;
+  background: #122942;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ctp-contracts .ctp-accept button:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 520px) {
+  .db-project-contracts .db-contract-review-actions > button { flex: 1 1 auto; }
+  .ctp-contracts .ctp-accept button { width: 100%; }
+}

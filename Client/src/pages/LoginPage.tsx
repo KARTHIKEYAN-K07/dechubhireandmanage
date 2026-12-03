@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../components/common/AppLoader';
 import BridgeLogo from '../components/common/BridgeLogo';
 import { useEffect, useState } from 'react';
 import './login.css';
@@ -96,7 +97,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
             </div>
 
             <button className="login-submit" onClick={handleSubmit} disabled={loading}>
-              {loading ? <><span className="login-spinner" /> Sending...</> : 'Send reset link'}
+              {loading ? <><AppLoaderWheel compact /> Sending...</> : 'Send reset link'}
             </button>
           </>
         ) : (
@@ -422,7 +423,7 @@ export default function LoginPage({
           </div>
 
           <button className="login-submit" onClick={handleLogin} disabled={loading}>
-            {loading ? <><span className="login-spinner" /> Signing in...</> : 'Log in'}
+            {loading ? <><AppLoaderWheel compact /> Signing in...</> : 'Log in'}
           </button>
 
           {role === 'company' ? (

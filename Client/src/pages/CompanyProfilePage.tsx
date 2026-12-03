@@ -1,5 +1,5 @@
 import BridgeLogo from '../components/common/BridgeLogo';
-import AppLoader from '../components/common/AppLoader';
+import AppLoader, { AppLoaderWheel } from '../components/common/AppLoader';
 import { resolveImageUrl } from '../utils/imageUrl';
 import SignOutButton from '../components/common/SignOutButton';
 import { useEffect, useState } from 'react';
@@ -77,12 +77,12 @@ export default function CompanyProfilePage() {
           <section className="cp-card"><h2>Account details</h2><div className="cp-grid">{([{ key: 'firstName', label: 'First name' }, { key: 'lastName', label: 'Last name' }, { key: 'phone', label: 'Phone number', type: 'tel' }] as Field[]).map(item => field(item, user[item.key as keyof typeof user], value => setUser(previous => ({ ...previous, [item.key]: value }))))}<label className="cp-field"><span>Sign-in email</span><input value={data.user.email} readOnly /><small>Your sign-in email identifies your account.</small></label></div></section>
           {sections.map(section => <section key={section.title} className="cp-card"><h2>{section.title}</h2><div className="cp-grid">{section.fields.map(item => field(item, String(company[item.key] ?? ''), value => setCompany(previous => ({ ...previous, [item.key]: value }))))}</div></section>)}
           <section className="cp-card"><h2>Notification preferences</h2><div className="cp-checks">{notificationLabels.map((label, index) => <label key={label}><input type="checkbox" checked={Boolean(company['notif' + (index + 1)])} onChange={event => setCompany(previous => ({ ...previous, ['notif' + (index + 1)]: event.target.checked }))} />{label}</label>)}</div></section>
-          <div className="cp-save"><button disabled={saving} type="submit">{saving ? 'Saving...' : 'Save profile'}</button></div>
+          <div className="cp-save"><button disabled={saving} type="submit">{saving ? <><AppLoaderWheel compact /> { 'Saving...' }</> : 'Save profile'}</button></div>
         </form>
         <section className="cp-card"><h2>Company verification</h2><p>Status: <strong>{String(data.company.kybStatus || 'pending')}</strong></p><p>Upload company documents for review. Verification status is updated after review.</p>
           {Array.isArray(data.company.kybDocuments) && data.company.kybDocuments.length > 0 && <ul>{(data.company.kybDocuments as { fileName: string }[]).map((document, index) => <li key={index}>{document.fileName}</li>)}</ul>}
           <div className="cp-grid">{documentLabels.map((label, index) => <label key={label} className="cp-field"><span>{label}{index === 0 || index === 2 ? ' (required for submission)' : ''}</span><input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={event => setFiles(previous => ({ ...previous, ['doc' + (index + 1)]: event.target.files?.[0] || null }))} /></label>)}</div>
-          <button type="button" disabled={uploading || !files.doc1 || !files.doc3} onClick={() => void upload()}>{uploading ? 'Uploading...' : 'Submit verification documents'}</button>
+          <button type="button" disabled={uploading || !files.doc1 || !files.doc3} onClick={() => void upload()}>{uploading ? <><AppLoaderWheel compact /> { 'Uploading...' }</> : 'Submit verification documents'}</button>
           <p>Manage payment methods in <a href="/dashboard?tab=payroll">Payroll</a>.</p>
         </section>
       </>}

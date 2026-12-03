@@ -7,15 +7,26 @@
 }
 
 .app-loader--page {
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
   flex-direction: column;
-  background: #fff;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgb(233 229 252 / 74%), rgb(245 247 252 / 68%) 72%);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 
 .app-loader--inline {
   min-height: 140px;
   padding: 32px 16px;
   flex-direction: column;
+  text-align: center;
+  border-radius: 12px;
+  background: rgb(236 240 251 / 52%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 .app-loader-wheel {
@@ -99,4 +110,27 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app-loader-wheel { animation-duration: 3s; }
+}
+
+.app-loader--compact {
+  display: inline-flex;
+  gap: 8px;
+  color: inherit;
+  vertical-align: middle;
+}
+
+.app-loader-wheel--compact {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  vertical-align: middle;
+}
+
+.app-loader-wheel--compact > span {
+  top: 1px;
+  left: calc(50% - 1.25px);
+  width: 2.5px;
+  height: 6px;
+  transform-origin: 1.25px 8px;
 }

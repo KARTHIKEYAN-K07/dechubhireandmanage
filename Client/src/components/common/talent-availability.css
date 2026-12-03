@@ -1,0 +1,29 @@
+﻿.talent-availability-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e9eef5;
+  color: #36475c;
+  font-size: .8rem;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.talent-availability-badge.is-available {
+  background: #dcfce7;
+  color: #166534;
+}
+.talent-availability-badge.is-unavailable {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.talent-availability-badge:is(.is-available, .is-unavailable)::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}

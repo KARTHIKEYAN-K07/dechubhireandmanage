@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../../components/common/AppLoader';
 import { useState } from 'react';
 import type { ContractorOnboardingData, ContractorTokenInfo } from '../types/contractor.types';
 import { setContractorPassword } from '../api/contractor.api';
@@ -184,7 +185,7 @@ export default function Step1Password({ token, info, data, onChange, onNext }: P
         onClick={handleSubmit}
         disabled={loading}
       >
-        {loading ? <><span className="cp-spinner" /> Setting up your account…</> : 'Create Account & Continue →'}
+        {loading ? <><AppLoaderWheel compact /> Setting up your account…</> : 'Create Account & Continue →'}
       </button>
     </div>
   );

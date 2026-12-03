@@ -1,3 +1,5 @@
+import { queueAdminDashboardEmail } from '../utils/email';
+import { logger } from '../utils/logger';
 import { resolveCompanyRequestDetails } from '../utils/companyRequestDetails';
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
@@ -121,6 +123,15 @@ export async function submitShortlistDecisions(req: Request, res: Response, next
       },
     }, { new: true, runValidators: true });
     if (!updated) throw new AppError('The shortlist changed. Refresh before submitting again.', 409, 'SHORTLIST_CHANGED');
+    void (async () => {
+      const rejectedIds = data.decisions.filter(decision => decision.decision === 'rejected').map(decision => decision.workerId);
+      const rejected = rejectedIds.length ? await Worker.find({ _id: { $in: rejectedIds } }).select('firstName lastName').lean() : [];
+      const candidates = new Map([...accepted, ...rejected].map(worker => [String(worker._id), [worker.firstName, worker.lastName].filter(Boolean).join(' ')]));
+      const decisions = data.decisions.map(decision => (decision.decision === 'accepted' ? 'Accepted: ' : 'Rejected: ')
+        + (candidates.get(decision.workerId) || decision.workerId));
+      await queueAdminDashboardEmail('Client submitted shortlist decisions: ' + (item.projectName || item.projectType),
+        [company.companyName + ' submitted their shortlist decisions.', ...decisions].join('\n'), item._id);
+    })().catch(error => logger.error('Client shortlist decision email failed', error));
     ok(res, await serializeRequest(updated));
   } catch (error) { next(error); }
 }
@@ -172,6 +183,9 @@ export async function acceptSuggestedTalent(req: Request, res: Response, next: N
     item.unread = true;
     item.suggestedWorkerId = null;
     await item.save();
+    void queueAdminDashboardEmail('Client accepted suggested talent: ' + item.workerName,
+      company.companyName + ' accepted ' + item.workerName + ' for ' + (item.projectName || item.projectType) + '.', item._id)
+      .catch(error => logger.error('Suggested talent decision email failed', error));
 
     ok(res, await serializeRequest(item));
   } catch (err) {

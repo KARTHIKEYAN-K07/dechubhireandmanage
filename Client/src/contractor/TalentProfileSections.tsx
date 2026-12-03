@@ -1,3 +1,4 @@
+import AppLoader, { AppLoaderWheel } from '../components/common/AppLoader';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ContractorProfile } from './types/contractor.types';
 import { contractorApi, uploadContractorProfileImage } from './api/contractor.api';
@@ -137,7 +138,7 @@ function DetailFields({ section, value, onSave, children }: {
         {error && <p className="talent-profile-error" role="alert">{error}</p>}
         <div className="talent-profile-actions">
           {section.repeated && draft.length < (section.limit ?? (section.id === 'languages' ? 8 : 20)) && <button className="talent-profile-add-entry" type="button" onClick={() => setDraft([...draft, empty()])}>{section.id === 'languages' ? '+ Add language' : 'Add entry'}</button>}
-          <button type="submit">{busy ? 'Saving…' : 'Save'}</button>
+          <button type="submit">{busy ? <><AppLoaderWheel compact /> { 'Saving…' }</> : 'Save'}</button>
           <button type="button" onClick={() => { setDraft(null); setError(''); }}>Cancel</button>
         </div>
       </fieldset>
@@ -196,7 +197,7 @@ function SkillsCard({ skills, onSave }: { skills: string[]; onSave?: (skills: st
         </label></div>
         {error && <p className="talent-profile-error" role="alert">{error}</p>}
         <div className="talent-profile-actions">
-          <button type="submit">{saving ? 'Saving…' : 'Save skills'}</button>
+          <button type="submit">{saving ? <><AppLoaderWheel compact /> { 'Saving…' }</> : 'Save skills'}</button>
           <button type="button" onClick={() => setDraft(null)}>Cancel</button>
         </div>
       </fieldset>
@@ -386,7 +387,7 @@ export default function TalentProfileSections({ profile, readOnly, onSaveSection
             </>}
           </div>
           <p className="talent-profile-muted">PDF, up to 2 MB.</p>
-          {resumeBusy && <p role="status">Working…</p>}
+          {resumeBusy && <p><AppLoader variant="compact" label="Working" /></p>}
           {resumeError && <p role="alert" className="talent-profile-error">{resumeError}</p>}
           {preview && <><button type="button" onClick={() => setPreview('')}>Close preview</button>
             <iframe title="Résumé preview" src={preview} /></>}

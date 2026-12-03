@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from './common/AppLoader';
 import './contractor-payment-proof.css';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
@@ -33,7 +34,7 @@ export default function ContractorPaymentProof({id,admin=false,sent=false,approv
     {sent&&<button type="button" disabled={busy} onClick={()=>void download()}>{downloadLabel}</button>}
     {open&&<div className="payout-proof-upload">
       <label className="payout-proof-picker"><strong>Payment receipt</strong><span>Choose a PDF, PNG, JPEG, or WebP file up to 2 MB.</span><input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" disabled={busy} onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
-      <div className="payout-proof-actions"><button className="payout-proof-send" type="button" disabled={busy||!file} onClick={()=>void upload()}>{busy?'Sending...':'Upload and send'}</button>
+      <div className="payout-proof-actions"><button className="payout-proof-send" type="button" disabled={busy||!file} onClick={()=>void upload()}>{busy?<><AppLoaderWheel compact /> { 'Sending...' }</>:'Upload and send'}</button>
       <button type="button" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button></div>
     </div>}
     <dialog ref={dialog} className="payout-proof-preview" aria-labelledby={'proof-title-'+id} onCancel={event=>{event.preventDefault();if(!busy)setPreview(null);}}>

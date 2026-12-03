@@ -1,3 +1,4 @@
+import { storedSignatureSchema, type ContractSignature } from '../utils/contractSigning';
 import type { PaymentProofFile } from '../services/paymentProofStorage.service';
 import mongoose, { Document, Schema } from 'mongoose';
 
@@ -10,7 +11,7 @@ export type ProjectStatus =
   | 'cancelled';
 
 export interface IProjectTeamMember {
-  talentContract?: {scope:string;paymentTerms:string;deliverables:string[];sentAt:Date};
+  talentContract?: {scope:string;paymentTerms:string;deliverables:string[];sentAt:Date;terms?:Record<string,string>};
   agreedAmount?: number | null;
   workerId: mongoose.Types.ObjectId;
   role: string;
@@ -28,6 +29,9 @@ export interface IProject extends Document {
   budget: number;
   currency: 'USD' | 'INR' | 'AED';
   paymentTerms: string;
+  clientTerms?: { companyName:string;clientName:string;frequency:string;serviceFee:number;conditions:string };
+  clientSignature?: ContractSignature;
+  talentSignatures?: Array<{workerId: mongoose.Types.ObjectId; signature: ContractSignature}>;
   startDate: Date | null;
   targetEndDate: Date | null;
   deliverables: string[];
@@ -60,7 +64,7 @@ const projectTeamMemberSchema = new Schema<IProjectTeamMember>(
     workerId: { type: Schema.Types.ObjectId, ref: 'Worker', required: true },
     role: { type: String, required: true, trim: true, maxlength: 120 },
     agreedAmount: { type: Number, min: 0, default: null },
-    talentContract: {type:new Schema({scope:{type:String,required:true},paymentTerms:{type:String,default:''},deliverables:[String],sentAt:{type:Date,required:true}},{_id:false}),default:undefined},
+    talentContract: {type:new Schema({scope:{type:String,required:true},paymentTerms:{type:String,default:''},deliverables:[String],terms:Schema.Types.Mixed,sentAt:{type:Date,required:true}},{_id:false}),default:undefined},
   },
   { _id: false },
 );
@@ -76,6 +80,9 @@ const projectSchema = new Schema<IProject>(
     scope: { type: String, required: true, trim: true },
     budget: { type: Number, required: true, min: 0 },
     currency: { type: String, enum: ['USD', 'INR', 'AED'], default: 'USD' },
+    clientTerms: { type: Schema.Types.Mixed },
+    clientSignature: { type: storedSignatureSchema, select: false },
+    talentSignatures: { type: [new Schema({ workerId: Schema.Types.ObjectId, signature: storedSignatureSchema }, { _id: false })], select: false, default: undefined },
     paymentTerms: { type: String, default: '', trim: true, maxlength: 1200 },
     startDate: { type: Date, default: null },
     targetEndDate: { type: Date, default: null },

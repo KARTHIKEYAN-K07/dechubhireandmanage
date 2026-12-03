@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import AppLoader from '../components/common/AppLoader';
+import AppLoader, { AppLoaderWheel } from '../components/common/AppLoader';
 import {
   downloadVerificationDocument,
   getVerificationDocuments,
@@ -127,7 +127,7 @@ export default function VerificationDocuments() {
               <p>PDF, PNG, JPEG, or WebP, up to 2 MB each. Changes reset verification to pending review.</p>
               <div className="cd-verification-actions">
                 <button type="button" className="cp-btn-secondary" disabled={saving} onClick={() => { setEditing(false); setFiles({}); setRemoved([]); setError(''); }}>Cancel</button>
-                <button type="button" className="cp-btn-primary" disabled={saving || (!removed.length && !Object.values(files).some(Boolean))} onClick={() => void save()}>{saving ? 'Saving…' : 'Save documents'}</button>
+                <button type="button" className="cp-btn-primary" disabled={saving || (!removed.length && !Object.values(files).some(Boolean))} onClick={() => void save()}>{saving ? <><AppLoaderWheel compact /> { 'Saving…' }</> : 'Save documents'}</button>
               </div>
             </div>
           )}

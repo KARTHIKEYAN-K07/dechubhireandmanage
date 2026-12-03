@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../../components/common/AppLoader';
 'use client';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { AddWorkerFormData, DechubService, ServiceConfig } from '../types/dashboard.type';
@@ -753,7 +754,7 @@ export default function AddWorkerModal({
           >
             {loading ? (
               <>
-                <span className="db-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
+                <AppLoaderWheel compact />
                 Sending…
               </>
             ) : step === STEPS.length - 1 ? (

@@ -1,3 +1,4 @@
+import TalentAvailabilityBadge from '../components/common/TalentAvailabilityBadge';
 import { useEffect, useMemo, useState } from 'react';
 import './marketplace-talent-profile.css';
 import {
@@ -10,7 +11,7 @@ import {
 } from '../api/marketplace.api';
 import type { ApiError } from '../api/client';
 import { resolveImageUrl } from '../utils/imageUrl';
-import AppLoader from '../components/common/AppLoader';
+import AppLoader, { AppLoaderWheel } from '../components/common/AppLoader';
 import UserMenu from '../components/common/UserMenu';
 
 interface MarketplaceTalentProfilePageProps {
@@ -163,6 +164,7 @@ function ClientTalentProfile({ profile }: { profile: MarketplaceTalentProfileDet
         <div className="mpp-avatar"><MarketplaceProfileAvatar imageUrl={profile.profilePhotoUrl} profile={profile} /></div>
         <div><h1>{profile.name}</h1><p className="mpp-client-title">{profile.role}</p>
           <p className="mpp-client-meta">{profile.location}{profile.yearsOfExperience != null && <> · {profile.yearsOfExperience} {profile.yearsOfExperience === 1 ? 'year' : 'years'} of experience</>}</p>
+          <TalentAvailabilityBadge label={profile.availabilityLabel} />
         </div>
       </div>
     </section>
@@ -234,7 +236,7 @@ function ClientTalentProfile({ profile }: { profile: MarketplaceTalentProfileDet
       <div className="mpp-client-links">
         <span>{profile.resumeName}</span>
         <button type="button" className="mpp-back" disabled={loadingResume} onClick={() => void openResume()}>
-          {loadingResume ? 'Loading…' : resumeUrl ? 'Close preview' : 'Preview résumé'}
+          {loadingResume ? <><AppLoaderWheel compact /> { 'Loading…' }</> : resumeUrl ? 'Close preview' : 'Preview résumé'}
         </button>
         {resumeUrl && <a href={resumeUrl} download={profile.resumeName}>Download PDF</a>}
       </div>
@@ -381,7 +383,7 @@ export default function MarketplaceTalentProfilePage({
             </button>
           </div>
         ) : null}
-        {loading ? <AppLoader label="Loading contractor profile" variant="inline" /> : null}
+        {loading ? <AppLoader label="Loading contractor profile" /> : null}
         {!loading && error ? <div className="mpp-state-card mpp-state-card-error">{error}</div> : null}
 
         {!loading && !error && profile ? (embedded ? <ClientTalentProfile key={profile.workerId} profile={profile} /> : (
