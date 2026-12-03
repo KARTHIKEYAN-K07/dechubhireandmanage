@@ -94,7 +94,7 @@ createPage('From Zero to First Email', [
     heading: '3. Add the sender domain',
     items: [
       'In Resend, open Domains and click Add domain.',
-      'Enter bridge.dechub.ai. Enter the domain only. Do not enter https:// and do not add a trailing slash.',
+      'Enter dechub.ai. Enter the domain only. Do not enter https:// and do not add a trailing slash.',
       'Choose Manual setup unless the DNS for dechub.ai is managed in the connected Cloudflare account and you want Resend to create the records automatically.',
     ],
   },
@@ -108,14 +108,14 @@ createPage('DNS Verification', [
       'Open the DNS provider that manages dechub.ai. This may be Cloudflare, GoDaddy, Namecheap, Hostinger, or another registrar. It is not Render or Vercel.',
       'For every Resend row, create a new DNS record using the exact Type, Name or Host, and Value or Content shown by Resend. Keep the default TTL or choose Auto.',
       'If Cloudflare is your DNS provider, set Resend CNAME records to DNS only (grey cloud), not Proxied (orange cloud).',
-      'Do not delete or replace the existing bridge.dechub.ai A or CNAME record used by the live application. Add only the new records Resend requests.',
+      'Do not delete or replace the existing dechub.ai A or CNAME record used by the live application. Add only the new records Resend requests.',
     ],
   },
   {
     heading: '5. Verify the domain',
     items: [
       'Return to Resend and click Verify DNS records if that button is displayed.',
-      'Wait until bridge.dechub.ai changes from Not Started or Pending to Verified. DNS changes may take a few minutes and occasionally longer.',
+      'Wait until dechub.ai changes from Not Started or Pending to Verified. DNS changes may take a few minutes and occasionally longer.',
       'Do not proceed with production sender testing until the domain is Verified.',
     ],
   },
@@ -136,8 +136,8 @@ createPage('Backend Configuration', [
       'Open the Render service that deploys the Dechub backend. Do not add this secret to Vercel or the frontend.',
       'Open Environment and add these three separate values:',
       'RESEND_API_KEY = re_your_actual_key_from_resend',
-      'EMAIL_FROM = Dechub-Bridge <noreply@bridge.dechub.ai>',
-      'CLIENT_URL = https://bridge.dechub.ai',
+      'EMAIL_FROM = Dechub-Bridge <noreply@dechub.ai>',
+      'CLIENT_URL = https://dechub.ai',
       'Save the values and redeploy the backend service. SMTP values may remain empty when Resend is used.',
     ],
   },
@@ -156,14 +156,14 @@ createPage('Testing and Troubleshooting', [
     items: [
       'Submit a Book a demo form or use Forgot password in the live application.',
       'Open Resend, select Emails, and confirm the email appears with a sent or delivered status.',
-      'Check the recipient inbox and spam folder. The sender should be noreply@bridge.dechub.ai.',
+      'Check the recipient inbox and spam folder. The sender should be noreply@dechub.ai.',
     ],
   },
   {
     heading: '10. Common issues',
     items: [
       'Domain is Not Started or Pending: DNS records are missing, incorrect, or still propagating. Compare every record with Resend.',
-      'Resend rejects the sender: EMAIL_FROM must use a verified domain, for example noreply@bridge.dechub.ai.',
+      'Resend rejects the sender: EMAIL_FROM must use a verified domain, for example noreply@dechub.ai.',
       'No email in Resend: confirm RESEND_API_KEY is present in the Render backend service and redeploy after saving it.',
       'Email is in Resend but not inbox: check spam and confirm the DNS records remain verified.',
       'Render SMTP timeout: this is expected on Render Free when using SMTP. Configure RESEND_API_KEY so the application uses HTTPS instead.',
@@ -174,7 +174,7 @@ createPage('Testing and Troubleshooting', [
     items: [
       'Domain Verified in Resend.',
       'API key stored only in Render backend Environment.',
-      'EMAIL_FROM uses bridge.dechub.ai.',
+      'EMAIL_FROM uses dechub.ai.',
       'Book a demo and password-reset tests received successfully.',
     ],
   },

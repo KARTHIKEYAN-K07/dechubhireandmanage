@@ -192,9 +192,10 @@ function normalizePortfolioProjects(values: unknown) {
         return null;
       }
 
-      return { title, description, imageUrl, tags };
+      const projectLink = typeof project.projectLink === 'string' && /^https?:\/\//i.test(project.projectLink) ? project.projectLink : '';
+      return { title, description, imageUrl, projectLink, tags };
     })
-    .filter(Boolean) as Array<{ title: string; description: string; imageUrl: string; tags: string[] }>;
+    .filter(Boolean) as Array<{ title: string; description: string; imageUrl: string; projectLink: string; tags: string[] }>;
 }
 
 function normalizeServicePackages(values: unknown) {
@@ -609,6 +610,7 @@ const portfolioProjectSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().min(1).max(400),
   imageUrl: z.string().trim().url(),
+  projectLink: z.string().trim().max(500).refine(value => !value || /^https?:\/\//i.test(value) && z.string().url().safeParse(value).success, 'Enter a valid web URL').optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(8),
 });
 
@@ -687,6 +689,7 @@ export async function savePersonalDetails(req: Request, res: Response, next: Nex
 
     // Store in a structured way — extend Worker model or use a separate profile doc
     const profile = {
+      ...worker.contractorProfile,
       dateOfBirth:  new Date(data.dateOfBirth),
       nationality:  data.nationality,
       marketplaceTitle: worker.contractorProfile?.marketplaceTitle ?? worker.roleTitle,
@@ -809,32 +812,25 @@ export async function updateSkills(req: Request, res: Response, next: NextFuncti
       ),
     );
 
-    worker.contractorProfile = {
-      dateOfBirth: worker.contractorProfile?.dateOfBirth ?? new Date('2000-01-01'),
-      nationality: worker.contractorProfile?.nationality ?? '',
-      marketplaceTitle: worker.contractorProfile?.marketplaceTitle ?? worker.roleTitle,
-      marketplaceBio: worker.contractorProfile?.marketplaceBio ?? worker.scopeOfWork ?? '',
-      marketplaceAvailability: worker.contractorProfile?.marketplaceAvailability ?? 'available_now',
-      marketplaceRate: worker.contractorProfile?.marketplaceRate ?? worker.payRate ?? 0,
-      marketplaceMonthlyRate: worker.contractorProfile?.marketplaceMonthlyRate ?? null,
-      city: worker.contractorProfile?.city ?? worker.contractorProfile?.address?.city ?? '',
-      address: {
-        line1: worker.contractorProfile?.address?.line1 ?? '',
-        line2: worker.contractorProfile?.address?.line2 ?? '',
-        city: worker.contractorProfile?.address?.city ?? '',
-        state: worker.contractorProfile?.address?.state ?? '',
-        postalCode: worker.contractorProfile?.address?.postalCode ?? '',
-        country: worker.contractorProfile?.address?.country ?? '',
-      },
-      taxId: worker.contractorProfile?.taxId ?? '',
-      skills: cleanedSkills,
-      responseTimeHours: worker.contractorProfile?.responseTimeHours ?? DEFAULT_RESPONSE_TIME_HOURS,
-      languages: normalizeStringList(worker.contractorProfile?.languages, 8),
-      profileOverview: worker.contractorProfile?.profileOverview ?? '',
-      portfolioProjects: normalizePortfolioProjects(worker.contractorProfile?.portfolioProjects),
-      servicePackages: normalizeServicePackages(worker.contractorProfile?.servicePackages),
-      faqItems: normalizeFaqItems(worker.contractorProfile?.faqItems),
-    };
+    if (worker.contractorProfile) {
+      worker.set('contractorProfile.skills', cleanedSkills);
+      worker.markModified('contractorProfile.skills');
+    } else {
+      worker.contractorProfile = {
+        dateOfBirth: new Date('2000-01-01'),
+        nationality: '',
+        marketplaceTitle: worker.roleTitle,
+        marketplaceBio: worker.scopeOfWork ?? '',
+        marketplaceAvailability: 'available_now',
+        marketplaceRate: worker.payRate ?? 0,
+        marketplaceMonthlyRate: null,
+        city: '',
+        address: { line1: '', line2: '', city: '', state: '', postalCode: '', country: '' },
+        taxId: '',
+        skills: cleanedSkills,
+        responseTimeHours: DEFAULT_RESPONSE_TIME_HOURS,
+      };
+    }
 
     await worker.save();
     notifyAdminProfileCompletion('contractor',String(worker._id));
@@ -855,6 +851,55 @@ export async function uploadProfileAsset(req: Request, res: Response, next: Next
   } catch (err) {
     next(err);
   }
+}
+
+const inlineProfileSchema = profileUpdateSchema.pick({
+  firstName: true, lastName: true, city: true, country: true,
+  marketplaceTitle: true, yearsOfExperience: true, marketplaceBio: true,
+  responseTimeHours: true, marketplaceAvailability: true, marketplaceMonthlyRate: true,
+  profilePhotoUrl: true, bannerImageUrl: true, portfolioProjects: true, faqItems: true,
+}).partial().extend({ phone: z.string().trim().regex(/^(?:[+\d][\d(). -]{5,29})?$/, 'Enter a valid contact number').optional() }).strict();
+
+export async function updateProfileSection(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = inlineProfileSchema.parse(req.body);
+    const { firstName, lastName, country, phone, ...profile } = data;
+    const worker = await getWorkerFromReq(req);
+    if (worker.status === 'terminated') throw Errors.Forbidden();
+    if (firstName !== undefined) worker.firstName = firstName;
+    if (lastName !== undefined) worker.lastName = lastName;
+    if (country !== undefined) worker.country = country;
+    if (phone !== undefined) worker.phone = phone || null;
+    if (Object.keys(profile).length || country !== undefined) {
+      const hadProfile = Boolean(worker.contractorProfile);
+      if (!hadProfile) {
+        worker.contractorProfile = {
+          dateOfBirth: new Date('2000-01-01'), nationality: '', taxId: '', skills: [],
+          address: { line1: '', line2: '', city: '', state: '', postalCode: '', country: '' },
+        };
+      }
+      for (const [key, value] of Object.entries(profile)) {
+        worker.set('contractorProfile.' + key, value);
+        worker.markModified('contractorProfile.' + key);
+      }
+      for (const [key, value] of Object.entries({ city: data.city, country })) {
+        if (value === undefined) continue;
+        worker.set('contractorProfile.address.' + key, value);
+        worker.markModified('contractorProfile.address.' + key);
+      }
+      if (!hadProfile) worker.markModified('contractorProfile');
+    }
+    await worker.save();
+    notifyAdminProfileCompletion('contractor', String(worker._id));
+    const completion = marketplaceProfileCompletion(worker);
+    ok(res, {
+      ...data,
+      marketplaceAvailabilityLabel: getMarketplaceProfile(worker).marketplaceAvailabilityLabel,
+      marketplaceProfileComplete: completion.complete,
+      marketplaceMissingFields: completion.missingFields,
+      marketplaceEligible: isMarketplaceEligible(worker),
+    });
+  } catch (error) { next(error); }
 }
 
 export async function updateProfile(req: Request, res: Response, next: NextFunction): Promise<void> {

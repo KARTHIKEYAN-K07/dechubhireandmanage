@@ -687,7 +687,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
-  padding: 12px;
+  padding: 16px 14px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.05);
@@ -702,19 +702,14 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
-.deel-clone-root .deel-hero__option--selected {
-  border-color: rgba(202, 183, 255, 0.95);
-  background: #cfbcff;
-  color: #20103f;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-}
-
 .deel-clone-root .deel-hero__option:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
 }
 
 .deel-clone-root .deel-hero__option-check {
+  position: relative;
+  flex: 0 0 auto;
   display: inline-flex;
   width: 18px;
   height: 18px;
@@ -725,19 +720,16 @@
   background: transparent;
 }
 
-.deel-clone-root .deel-hero__option--selected .deel-hero__option-check {
-  border-color: #20103f;
-  background: #20103f;
-  box-shadow: none;
-  position: relative;
-}
-
 .deel-clone-root .deel-hero__option--selected .deel-hero__option-check::after {
-  content: "✓";
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 4px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg);
+  top: 4px;
+  left: 3px;
 }
 
 .deel-clone-root .deel-hero__option-label {
@@ -747,10 +739,6 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
-}
-
-.deel-clone-root .deel-hero__option--selected .deel-hero__option-label {
-  color: #20103f;
 }
 
 .deel-clone-root .deel-hero__cta-wrap {

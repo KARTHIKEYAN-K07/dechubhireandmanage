@@ -29,6 +29,7 @@ import {
   listMarketplaceCandidatesForAdmin,
 } from '../controllers/admin.controller';
 import { updateProjectPaymentStatus, createProject, listAdminProjects, sendProjectContract, verifyProjectPayment } from '../controllers/projects.controller';
+import { beginGoogleCalendarConnection, googleCalendarConnectionStatus } from '../controllers/googleCalendar.controller';
 
 const router = Router();
 
@@ -36,6 +37,8 @@ router.post('/login', login);
 router.post('/refresh', refresh);
 
 router.use(requireAuth, requireDechubAdmin);
+router.post('/google-calendar/connect', beginGoogleCalendarConnection);
+router.get('/google-calendar/status', googleCalendarConnectionStatus);
 router.get('/update-attention',adminUpdateAttention);
 router.post('/update-attention/read',readAdminUpdateAttention);
 router.get('/equipment-requests',listAdminEquipment);

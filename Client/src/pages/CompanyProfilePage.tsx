@@ -1,4 +1,5 @@
 import BridgeLogo from '../components/common/BridgeLogo';
+import AppLoader from '../components/common/AppLoader';
 import { resolveImageUrl } from '../utils/imageUrl';
 import SignOutButton from '../components/common/SignOutButton';
 import { useEffect, useState } from 'react';
@@ -70,7 +71,7 @@ export default function CompanyProfilePage() {
   return <div className="cp-page"><header className="cp-header"><a className="cp-brand-link" href="/dashboard" aria-label="Bridge dashboard"><BridgeLogo className="cp-profile-bridge-logo"/></a><nav className="cp-header-actions" aria-label="Company profile navigation"><a className="cp-back" href="/dashboard">Back to dashboard</a><a className="cp-back" href="/company/onboarding?start=identity">Complete company setup</a></nav></header>
     <main className="cp-main"><div className="cp-title"><h1>Company profile</h1><p>Review and edit your account, company details, and workspace preferences.</p></div>
       {error && <div className="cp-error" role="alert">{error}</div>}{success && <div className="cp-success" role="status">{success}</div>}
-      {loading ? <p>Loading your company profile...</p> : data && <>
+      {loading ? <AppLoader label="Loading your company profile" variant="inline" /> : data && <>
         <section className="cp-card"><h2>Company logo</h2>{data.company.companyLogoUrl ? <img src={resolveImageUrl(String(data.company.companyLogoUrl))} alt="Company logo" style={{ width: 96, height: 96, objectFit: 'contain', marginBottom: 16 }} /> : <p>No company logo uploaded yet.</p>}<p><a href="/dashboard?tab=settings#company-profile">Manage your logo in Settings</a></p></section>
         <form onSubmit={save}>
           <section className="cp-card"><h2>Account details</h2><div className="cp-grid">{([{ key: 'firstName', label: 'First name' }, { key: 'lastName', label: 'Last name' }, { key: 'phone', label: 'Phone number', type: 'tel' }] as Field[]).map(item => field(item, user[item.key as keyof typeof user], value => setUser(previous => ({ ...previous, [item.key]: value }))))}<label className="cp-field"><span>Sign-in email</span><input value={data.user.email} readOnly /><small>Your sign-in email identifies your account.</small></label></div></section>

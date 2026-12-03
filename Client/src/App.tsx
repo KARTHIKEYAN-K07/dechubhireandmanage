@@ -4,7 +4,6 @@ import BridgePrivacyPage from './pages/BridgePrivacyPage';
 import BookDemoPage from './pages/BookDemoPage';
 import CompanyProfilePage from './pages/CompanyProfilePage';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import './styles.css';
 import CompanyAuthPage from './pages/CompanyAuthPage';
 import CompanyChoicePage from './pages/CompanyChoicePage';
 import CompanyOnboardingPage from './pages/CompanyOnboardingPage';
@@ -677,7 +676,7 @@ export default function App() {
         targetPath = '/admin/login';
         break;
       case 'admin-talent-requests':
-        targetPath = '/admin/talent-requests' + (new URLSearchParams(window.location.search).get('equipment') ? '?equipment=' + encodeURIComponent(new URLSearchParams(window.location.search).get('equipment')!) : '');
+        targetPath = '/admin/talent-requests' + (window.location.pathname.replace(/\/+$/, '') === '/admin/talent-requests' ? window.location.search : '');
         break;
       case 'admin-talent-request-detail':
         targetPath = `/admin/talent-requests/${encodeURIComponent(selectedAdminRequestId)}`;
@@ -698,7 +697,7 @@ export default function App() {
         targetPath = '/talent/login';
         break;
       case 'freelancer-signup':
-        targetPath = '/talent/signup';
+        targetPath = '/talent/signup' + (new URLSearchParams(window.location.search).get('resume') === '1' ? '?resume=1' : '');
         break;
       case 'freelancer-success':
         targetPath = '/talent/success';

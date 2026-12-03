@@ -1,6 +1,6 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App';
+import './styles.css';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import ContractorPortal from './contractor/ContractorPortal';
 import ContractorDashboard from './contractor/ContractorDashboard';
@@ -9,6 +9,9 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import { tokenStore } from './api/client';
 import { contractorTokenStore } from './contractor/api/contractor.api';
 import './responsive.css';
+import AppLoader from './components/common/AppLoader';
+
+const App = lazy(() => import('./App'));
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found in index.html');
@@ -41,7 +44,9 @@ const RootComponent = isDashboardRoute
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
-      <RootComponent />
+      <Suspense fallback={<AppLoader label="Loading Bridge" />}>
+        <RootComponent />
+      </Suspense>
     </ErrorBoundary>
   </StrictMode>,
 );

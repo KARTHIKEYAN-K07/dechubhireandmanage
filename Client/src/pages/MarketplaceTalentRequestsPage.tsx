@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { ApiError } from '../api/client';
 import ShortlistReview from '../components/common/ShortlistReview';
+import AppLoader from '../components/common/AppLoader';
 import {
   acceptSuggestedTalent,
   listCompanyTalentRequests,
@@ -89,7 +90,7 @@ export default function MarketplaceTalentRequestsPage({
   const requestState = (
     <>
 
-      {loading ? <div style={cardStyle}>Loading your requests...</div> : null}
+      {loading ? <AppLoader label="Loading your requests" variant="inline" /> : null}
       {!loading && error ? <div style={{ ...cardStyle, color: '#b91c1c' }}>{error}</div> : null}
       {!loading && !error && items.length === 0 ? (
         <div style={cardStyle}>

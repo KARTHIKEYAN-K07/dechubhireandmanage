@@ -3,6 +3,7 @@ import './talent-marketplace.css';
 import { FALLBACK_MARKETPLACE_TALENT, getMarketplaceTalent, type MarketplaceTalentProfile } from '../api/marketplace.api';
 import type { ApiError } from '../api/client';
 import { resolveImageUrl } from '../utils/imageUrl';
+import AppLoader from '../components/common/AppLoader';
 
 interface TalentMarketplacePageProps {
   initialQuery: string;
@@ -271,7 +272,7 @@ export default function TalentMarketplacePage({
           </select>
         </section>
 
-        {loading && <div className="tmp-state-card">Loading freelancer marketplace...</div>}
+        {loading && <AppLoader label="Loading freelancer marketplace" variant="inline" />}
         {!loading && error && <div className="tmp-state-card tmp-state-card-error">{error}</div>}
         {!loading && !error && filteredTalent.length === 0 && (
           <div className="tmp-state-card">

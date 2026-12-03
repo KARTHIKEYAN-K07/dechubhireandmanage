@@ -68,7 +68,7 @@ export function mountAskAiWidget(targetDocument = document): () => void {
     widget = targetDocument.createElement('elevenlabs-convai');
     widget.id = WIDGET_ID;
     widget.setAttribute('agent-id', agentId);
-    widget.setAttribute('markdown-link-allowed-hosts', 'calendar.app.google,dechub.ai,www.dechub.ai,bridge.dechub.ai');
+    widget.setAttribute('markdown-link-allowed-hosts', 'calendar.app.google,dechub.ai,www.dechub.ai');
     targetDocument.body.appendChild(widget);
   });
 

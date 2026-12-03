@@ -40,7 +40,7 @@
 
   <h2>1. Architecture</h2>
   <pre>Browser
-  |  https://bridge.dechub.ai
+  |  https://dechub.ai
   v
 Vercel frontend
   |  VITE_API_URL
@@ -56,7 +56,7 @@ MongoDB Atlas</pre>
     <li>A GitHub repository containing the <code>Server</code> folder.</li>
     <li>A MongoDB Atlas account and active cluster.</li>
     <li>A Render account connected to GitHub.</li>
-    <li>A Vercel project serving <code>https://bridge.dechub.ai</code>.</li>
+    <li>A Vercel project serving <code>https://dechub.ai</code>.</li>
     <li>New, securely stored production credentials for MongoDB, JWT, Google, SMTP, and enabled integrations.</li>
   </ul>
   <div class="callout warning"><strong>Security first:</strong> If a password, private key, URI, or API key was pasted into a chat, terminal capture, screenshot, or public repository, revoke/rotate it before launching production.</div>
@@ -134,7 +134,7 @@ npm run build</pre>
   <table>
     <tr><th>Variable</th><th>Production value</th></tr>
     <tr><td><code>NODE_ENV</code></td><td><code>production</code></td></tr>
-    <tr><td><code>CLIENT_URL</code></td><td><code>https://bridge.dechub.ai</code> (no trailing slash)</td></tr>
+    <tr><td><code>CLIENT_URL</code></td><td><code>https://dechub.ai</code> (no trailing slash)</td></tr>
     <tr><td><code>MONGODB_URI</code></td><td>The new MongoDB Atlas URI</td></tr>
     <tr><td><code>JWT_SECRET</code></td><td>A newly generated random secret, at least 32 characters</td></tr>
     <tr><td><code>JWT_REFRESH_SECRET</code></td><td>A different newly generated random secret, at least 32 characters</td></tr>
@@ -173,7 +173,7 @@ npm run build</pre>
     <tr><td><code>npm ci</code> says lockfile is not in sync</td><td>Regenerate and commit <code>Server/package-lock.json</code>, then redeploy.</td></tr>
     <tr><td>Missing <code>@types/express</code> during build</td><td>Use <code>npm ci --include=dev &amp;&amp; npm run build</code>.</td></tr>
     <tr><td>MongoDB TLS / server-selection errors</td><td>Confirm the Atlas cluster is active, <code>MONGODB_URI</code> is correct, and Atlas Network Access permits the Render service.</td></tr>
-    <tr><td>CORS error in browser</td><td>Set <code>CLIENT_URL=https://bridge.dechub.ai</code> in Render, save, and redeploy.</td></tr>
+    <tr><td>CORS error in browser</td><td>Set <code>CLIENT_URL=https://dechub.ai</code> in Render, save, and redeploy.</td></tr>
   </table>
 
   <h2>8. Configure Google OAuth</h2>
@@ -181,7 +181,7 @@ npm run build</pre>
     <li>Open Google Cloud Console and select the OAuth 2.0 Client ID used by Dechub.</li>
     <li>Under <strong>Authorized JavaScript origins</strong>, add:</li>
   </ol>
-  <pre>https://bridge.dechub.ai</pre>
+  <pre>https://dechub.ai</pre>
   <ol start="3">
     <li>Under <strong>Authorized redirect URIs</strong>, add:</li>
   </ol>
@@ -206,7 +206,7 @@ npm run build</pre>
     <li>The API health endpoint returns <code>status: ok</code>.</li>
     <li>The Vercel production deployment uses the Render API URL.</li>
     <li>Registration, login, token refresh, logout, and password reset work.</li>
-    <li>Google login works and returns to <code>bridge.dechub.ai</code>.</li>
+    <li>Google login works and returns to <code>dechub.ai</code>.</li>
     <li>SMTP email delivery is verified.</li>
     <li>Upload storage matches the chosen Render plan.</li>
     <li>All exposed credentials are rotated.</li>

@@ -30,6 +30,8 @@ const app = express();
 app.set('trust proxy', 1);
 const allowedOrigins = new Set([
   env.CLIENT_URL,
+  'https://dechub.ai',
+  'https://www.dechub.ai',
   'http://localhost:5173',
   'http://localhost:5174',
   'http://127.0.0.1:5173',

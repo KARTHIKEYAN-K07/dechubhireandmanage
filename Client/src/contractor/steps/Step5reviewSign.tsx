@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AppLoader from '../../components/common/AppLoader';
 import type { ContractorContract } from '../types/contractor.types';
 import { getMyContract, rejectContractForMvp, signContractForMvp } from '../api/contractor.api';
 
@@ -77,12 +78,7 @@ export default function Step5ReviewSign({ onComplete, onBack, allowBack = true, 
   };
 
   if (loading) {
-    return (
-      <div className="cp-form-card" style={{ textAlign: 'center', paddingTop: 48 }}>
-        <div className="cp-spinner dark" style={{ margin: '0 auto 16px' }} />
-        <p style={{ color: '#94a3b8', fontSize: 14 }}>Loading your contract...</p>
-      </div>
-    );
+    return <AppLoader label="Loading your contract" variant="inline" />;
   }
 
   if (!contract) {

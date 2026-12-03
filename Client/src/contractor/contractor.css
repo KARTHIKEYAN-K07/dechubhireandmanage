@@ -1470,3 +1470,40 @@
 }
 
 .cd-logo{flex-shrink:0}.cd-bridge-logo{display:block;flex-shrink:0;width:150px;height:54px;color:#2563eb;background:none}
+
+/* Talent dashboard scrollbars */
+:where(html:has(.cd-shell), .cd-shell, .cd-shell *) {
+  scrollbar-width: thin;
+  scrollbar-color: #949fba #edf0f7;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  :where(html:has(.cd-shell), .cd-shell, .cd-shell *) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  :where(html:has(.cd-shell), .cd-shell, .cd-shell *)::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  :where(html:has(.cd-shell), .cd-shell, .cd-shell *)::-webkit-scrollbar-track {
+    background: #edf0f7;
+    border-radius: 999px;
+  }
+
+  :where(html:has(.cd-shell), .cd-shell, .cd-shell *)::-webkit-scrollbar-thumb {
+    background: #949fba;
+    border: 2px solid #edf0f7;
+    border-radius: 999px;
+  }
+
+  :where(html:has(.cd-shell), .cd-shell, .cd-shell *)::-webkit-scrollbar-thumb:hover {
+    background: #6a789d;
+  }
+
+  :where(html:has(.cd-shell), .cd-shell, .cd-shell *)::-webkit-scrollbar-button {
+    display: none;
+  }
+}

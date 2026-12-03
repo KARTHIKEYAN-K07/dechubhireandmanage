@@ -23,6 +23,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID:      z.string().min(1),
   GOOGLE_CLIENT_SECRET:  z.string().min(1),
   GOOGLE_CALLBACK_URL:   z.string().url(),
+  GOOGLE_CALENDAR_CALLBACK_URL: z.string().url().optional(),
+  GOOGLE_CALENDAR_TOKEN_ENCRYPTION_KEY: z.string().default(''),
   STRIPE_SECRET_KEY:     z.string().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().default(''),
   SMTP_HOST:             z.string().default(''),

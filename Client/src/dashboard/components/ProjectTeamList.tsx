@@ -7,6 +7,17 @@ import type { DeliveryProject } from '../../api/projects.api';
 export default function ProjectTeamList({ project, renderWorkerTasks }: { project: DeliveryProject; renderWorkerTasks?: (workerId: string) => ReactNode }) {
   const [chat, setChat] = useState<{workerId:string;name:string}|null>(null);
   useEffect(()=>{const id=new URLSearchParams(window.location.search).get('chatWorker');const worker=project.teamAccess?.find(worker=>worker.workerId===id);if(worker){setChat({workerId:worker.workerId,name:worker.name});consumeChatLink('chatWorker');}},[project._id]);
+  if (project.demoMetadata) {
+    return <section className="db-project-section">
+      <h3>Demo request</h3>
+      <p className="db-page-sub">
+        {project.demoMetadata.status === 'requested'
+          ? 'Your demo request has been received.'
+          : `Meeting ${project.demoMetadata.status} for ${new Date(project.demoMetadata.startAt).toLocaleString()}.`}
+      </p>
+      <p className="db-page-sub">Host: {project.demoMetadata.hostName} ({project.demoMetadata.hostEmail})</p>
+    </section>;
+  }
   return <section className="db-project-section">
     <h3>Assigned talents</h3>
     <p className="db-page-sub">Delivery team assigned to {project.title}.</p>

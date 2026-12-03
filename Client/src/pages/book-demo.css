@@ -7,4 +7,6 @@
 
 .demo-input-label{position:relative}.demo-input-label .demo-valid-tick{position:absolute;right:15px;top:18px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#168224;color:#fff;font-size:13px;font-style:normal;font-weight:700;line-height:1;pointer-events:none}.demo-input-label:has(select) .demo-valid-tick{right:35px}.demo-booking-page .demo-input-label:has(.demo-valid-tick) input{padding-right:42px}.demo-booking-page .demo-input-label:has(.demo-valid-tick) select{padding-right:62px}@media(max-width:700px){.demo-input-label .demo-valid-tick{top:19px;width:18px;height:18px;font-size:12px}}
 
+.demo-meeting-details dd a.demo-meet-join{display:inline-flex;width:fit-content;margin-bottom:6px;padding:8px 12px;border-radius:8px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600}
+
 .demo-intro-avatar,.demo-host-photo{position:relative;overflow:hidden}.demo-host-photo{width:100%;height:100%;border-radius:50%}.demo-intro-avatar>img,.demo-host-photo>img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 38%;transform:scale(1.45);transform-origin:50% 38%}

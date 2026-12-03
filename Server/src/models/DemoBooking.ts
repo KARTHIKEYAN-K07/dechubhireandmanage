@@ -6,6 +6,7 @@ const schema=new Schema({
  employeeCount:{type:String,required:true},country:{type:String,required:true},website:{type:String,required:true},phone:{type:String,required:true},
  requestedServices:{type:[String],default:[]},startAt:{type:Date,required:true},hostEmail:{type:String,default:'prasanna@dechub.in'},
  status:{type:String,enum:['scheduled','cancelled'],default:'scheduled'},managementHash:{type:String,required:true,unique:true},
+ calendarEventId:{type:String,default:null},meetUrl:{type:String,default:null},
  talentRequestId:{type:Schema.Types.ObjectId,ref:'TalentRequest',default:null},sequence:{type:Number,default:0},
  guestEmailStatus:{type:String,default:'pending'},hostEmailStatus:{type:String,default:'pending'},
 },{timestamps:true});

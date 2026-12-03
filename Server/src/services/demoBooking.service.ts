@@ -11,7 +11,10 @@ const icsEscape=(value:string)=>value.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\
 const stamp=(date:Date)=>date.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
 export function demoCalendar(booking:any){
  const end=new Date(new Date(booking.startAt).getTime()+DEMO_DURATION*60000);
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bridge//Demo bookings//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+booking._id+'@dechub.ai','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(new Date(booking.startAt)),'DTEND:'+stamp(end),'SEQUENCE:'+(booking.sequence||0),'STATUS:'+(booking.status==='cancelled'?'CANCELLED':'CONFIRMED'),'SUMMARY:'+icsEscape(booking.firstName+' x Prasanna | Bridge Demo'),'DESCRIPTION:'+icsEscape('A 30-minute Bridge walkthrough with Prasanna. Prasanna will share the online meeting joining details by email. Contact: '+DEMO_HOST.email),'LOCATION:Online - joining details from Prasanna','ORGANIZER;CN=Prasanna:mailto:'+DEMO_HOST.email,'ATTENDEE;CN='+icsEscape(booking.firstName+' '+booking.lastName)+':mailto:'+booking.email,'END:VEVENT','END:VCALENDAR'];
+ const meetUrl=booking.status==='scheduled'?booking.meetUrl:null;
+ const location=meetUrl||'Online meeting';
+ const description='A 30-minute Bridge walkthrough with Prasanna.'+(meetUrl?' Join Google Meet: '+meetUrl:'')+' Contact: '+DEMO_HOST.email;
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bridge//Demo bookings//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+booking._id+'@dechub.ai','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(new Date(booking.startAt)),'DTEND:'+stamp(end),'SEQUENCE:'+(booking.sequence||0),'STATUS:'+(booking.status==='cancelled'?'CANCELLED':'CONFIRMED'),'SUMMARY:'+icsEscape(booking.firstName+' x Prasanna | Bridge Demo'),'DESCRIPTION:'+icsEscape(description),'LOCATION:'+icsEscape(location),'ORGANIZER;CN=Prasanna:mailto:'+DEMO_HOST.email,'ATTENDEE;CN='+icsEscape(booking.firstName+' '+booking.lastName)+':mailto:'+booking.email,'END:VEVENT','END:VCALENDAR'];
  // Fold long content lines without splitting a UTF-8 code point.
  return lines.map(line=>{let out='',current='';for(const character of line){if(Buffer.byteLength(current+character)>73){out+=current+'\r\n';current=' ';}current+=character;}return out+current;}).join('\r\n')+'\r\n';
 }

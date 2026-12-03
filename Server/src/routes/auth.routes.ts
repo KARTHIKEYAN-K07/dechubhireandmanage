@@ -21,6 +21,7 @@ import {
 import { selfSignup as contractorSelfSignup } from '../controllers/contractor.controller';
 import { requireAuth } from '../middleware/auth.middleware';
 import rateLimit from 'express-rate-limit';
+import { googleCalendarOAuthCallback } from '../controllers/googleCalendar.controller';
 
 const router = Router();
 
@@ -68,6 +69,7 @@ router.post('/contractor/signup', authLimiter,          contractorSelfSignup);
 
 router.get ('/google',            googleAuthRedirect);
 router.get ('/google/callback',   googleCallback);
+router.get ('/google-calendar/callback', googleCalendarOAuthCallback);
 
 // ─── Protected routes ─────────────────────────────────────────────────────────
 

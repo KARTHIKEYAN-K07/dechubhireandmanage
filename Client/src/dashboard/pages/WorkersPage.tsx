@@ -1,4 +1,5 @@
 import TaskConversation from '../../components/TaskConversation';
+import AppLoader from '../../components/common/AppLoader';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import type { Worker, WorkerStatus, Track, AddWorkerFormData } from '../types/dashboard.type';
 import { getWorkers, terminateWorker } from '../api/dashboard.api';
@@ -270,9 +271,7 @@ export default function WorkersPage({ initialHireRequestId = '' }: WorkersPagePr
           </div>
 
           {loading ? (
-            <div className="db-loading">
-              <div className="db-spinner" /> Loading talents...
-            </div>
+            <AppLoader label="Loading talents" variant="inline" />
           ) : filtered.length === 0 ? (
             <div className="db-empty">
               <div className="db-empty-icon">{workers.length === 0 ? 'Team' : 'Search'}</div>

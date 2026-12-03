@@ -1,3 +1,5 @@
+import { updateProfileSection } from '../controllers/contractor.controller';
+import { getTalentProfileDetails, updateTalentProfileDetails, uploadTalentResume, downloadTalentResume, resumeMaxBytes } from '../controllers/talentProfileDetails.controller';
 import {listRequestTalentContracts,acceptRequestTalentContract} from '../controllers/requestTalentContract.controller';
 import {workUpdateOptions,listWorkUpdates,saveWorkUpdate,workUpdateFile} from '../controllers/workUpdates.controller';
 import {listITAccessChats,getITAccessChat,postITAccessChat} from '../controllers/itAccessChat.controller';
@@ -95,6 +97,15 @@ router.post('/onboarding/bank-details',     saveBankDetails);
 router.put ('/me/skills',                   updateSkills);
 router.post('/me/profile/assets',           profileImageUpload.single('image'), uploadProfileAsset);
 router.put ('/me/profile',                  updateProfile);
+router.patch('/me/profile', updateProfileSection);
+router.get('/me/profile/details', getTalentProfileDetails);
+router.patch('/me/profile/details', updateTalentProfileDetails);
+router.get('/me/profile/resume', downloadTalentResume);
+const resumeUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: resumeMaxBytes, files: 1, fields: 0 } }).single('resume');
+router.put('/me/profile/resume', rateLimit({ windowMs: 60_000, max: 10, keyGenerator: req => req.worker!.sub }),
+  (req, res, next) => resumeUpload(req, res, error => next(error
+    ? new TaskUploadError('Choose a PDF résumé up to 2 MB.', 422, 'INVALID_RESUME')
+    : undefined)), uploadTalentResume);
 router.get('/me/verification-documents', listMyVerificationDocuments);
 router.get('/me/verification-documents/:field', downloadMyVerificationDocument);
 router.patch('/me/verification-documents', rateLimit({ windowMs: 60_000, max: 10, keyGenerator: req => req.worker!.sub }),

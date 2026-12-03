@@ -5,6 +5,7 @@ import { getCompanyProjects, getCompanyProjectTasks, type DeliveryProject, type 
 import { listCompanyTalentRequests, type CompanyTalentRequestItem } from '../../api/talentRequests.api';
 import { listLibraryDocuments, type LibraryDocument } from '../../api/documents.api';
 import type { Worker, Invoice, Contract } from '../types/dashboard.type';
+import AppLoader from '../../components/common/AppLoader';
 import './analytics.css';
 
 export const ANALYTICS_VIEWS = [['overview', 'Analytics overview'], ['projects', 'Projects & team'], ['finance', 'Invoices & payments'], ['reports', 'Reports']] as const;
@@ -106,7 +107,7 @@ export default function AnalyticsPage({ view, onView }: { view: AnalyticsView; o
     <section className="db-card an-filters"><label>Project<select className="db-input" value={projectId} onChange={e => setProjectId(e.target.value)}><option value="">All projects</option>{data.projects.map(p => <option key={p._id} value={p._id}>{p.title}</option>)}</select></label><label>From<input className="db-input" type="date" max={to || undefined} value={from} onChange={e => setFrom(e.target.value)} /></label><label>To<input className="db-input" type="date" min={from || undefined} value={to} onChange={e => setTo(e.target.value)} /></label><label>Currency<select className="db-input" value={currency} onChange={e => setCurrency(e.target.value)}>{currencies.map(c => <option key={c}>{c}</option>)}</select></label><button className="db-btn-secondary" onClick={() => { setProjectId(''); setFrom(''); setTo(''); }}>Clear filters</button></section>
     <p className="an-note">Dates filter projects, contracts, and requests by creation date; invoices by submission date; documents by upload date. Talent and task counts follow the selected projects. Currency applies to financial charts.</p>
     {failures.length > 0 && <p className="an-warning" role="alert">Could not load {failures.join(', ')}. Affected figures are incomplete. Use Refresh to retry.</p>}
-    {loading ? <p role="status">Loading company analytics...</p> : <>
+    {loading ? <AppLoader label="Loading company analytics" variant="inline" /> : <>
       {(view === 'overview' || view === 'projects') && <WorkerWorldMap workers={workers} />}
       {view === 'overview' && <div className="an-panels"><section className="db-card an-panel"><div className="an-report-heading"><h2>Monthly activity</h2><label>Show<select className="db-input" value={trend} onChange={e => setTrend(e.target.value as typeof trend)}><option value="invoices">Invoice amounts ({currency})</option><option value="hiring">Hiring requests</option><option value="completed">Completed deliveries</option></select></label></div><AreaChart rows={trend === 'invoices' ? invoiceTrend : fillMonths(activity)} unit={trend === 'invoices' ? currency : ''} label="Monthly activity trend" /><p className="an-note">Last 3 months, including months with no activity. Invoice figures use recorded values; completed deliveries use recorded completion dates.</p></section><section className="db-card an-panel"><h2>Monthly project progress</h2><StackedChart rows={stackRows} labels={stackLabels} /><p className="an-note">Projects grouped by creation month, with their current status. This is not a historical status snapshot.</p></section></div>}
 

@@ -9,6 +9,7 @@ import {
 } from '../api/marketplace.api';
 import type { ApiError } from '../api/client';
 import { resolveImageUrl } from '../utils/imageUrl';
+import AppLoader from '../components/common/AppLoader';
 import UserMenu from '../components/common/UserMenu';
 
 interface MarketplaceTalentProfilePageProps {
@@ -255,7 +256,7 @@ export default function MarketplaceTalentProfilePage({
             </button>
           </div>
         ) : null}
-        {loading ? <div className="mpp-state-card">Loading contractor profile...</div> : null}
+        {loading ? <AppLoader label="Loading contractor profile" variant="inline" /> : null}
         {!loading && error ? <div className="mpp-state-card mpp-state-card-error">{error}</div> : null}
 
         {!loading && !error && profile ? (

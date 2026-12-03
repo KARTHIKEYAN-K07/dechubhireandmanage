@@ -52,6 +52,13 @@ const BENEFITS_LAYOUT_FIXES = `
   .deel-benefits-page section[id="9"] h2 { margin: 0 !important; }
   .deel-benefits-page section[id="9"] + .MuiBox-root { margin-top: 0 !important; }
 
+  .deel-benefits-page [role="checkbox"][aria-checked="true"] { background: rgba(149, 113, 255, 0.24) !important; border-color: rgba(202, 182, 255, 0.88) !important; }
+  .deel-benefits-page .benefits-hero-option-check { position: relative; flex: 0 0 auto; }
+  .deel-benefits-page [role="checkbox"][aria-checked="true"] > .benefits-hero-option-check::after {
+    content: ''; position: absolute; width: 7px; height: 4px; border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff; transform: rotate(-45deg); top: 4px; left: 3px;
+  }
+
   @media (min-width: 1050px) {
     .deel-benefits-page [data-ab-page="true"] > .w-full > section:first-child > div { display: flex !important; flex-direction: row !important; }
     .deel-benefits-page [data-ab-page="true"] > .w-full > section:first-child > div > div:first-child,
@@ -63,7 +70,7 @@ const BENEFITS_LAYOUT_FIXES = `
     .deel-benefits-page [data-ab-page="true"] > .w-full > section:first-child h1 + div > p { text-align: center !important; }
     .deel-benefits-page [data-ab-page="true"] > .w-full > section:first-child h1 { margin-bottom: 48px !important; }
     .deel-benefits-page [data-ab-page="true"] > .w-full > section:first-child h1 + div { margin-top: 24px !important; }
-    .deel-benefits-page [data-ab-page="true"] > .w-full > section:first-child [role="checkbox"] { min-height: 80px !important; padding-top: 20px !important; padding-bottom: 20px !important; }
+    .deel-benefits-page [data-ab-page="true"] > .w-full > section:first-child [role="checkbox"] { min-width: 0 !important; min-height: 80px !important; padding: 20px 14px !important; overflow-wrap: anywhere; }
   }
 
   @media (max-width: 1049px) {
@@ -606,20 +613,11 @@ function wireCheckboxButtons(root: HTMLElement) {
   };
 
   const setChecked = (button: HTMLButtonElement, checked: boolean) => {
-    button.setAttribute('aria-checked', checked ? 'true' : 'false');
-    button.style.background = checked ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.04)';
-    button.style.borderColor = checked ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.1)';
-
-    const marker = button.querySelector<HTMLElement>('span[aria-hidden="true"]');
-    if (marker) {
-      marker.style.background = checked ? 'var(--color-purple-525)' : 'transparent';
-      marker.style.borderColor = 'var(--color-purple-525)';
-      marker.style.boxShadow = checked ? 'inset 0 0 0 3px rgba(255,255,255,0.95)' : '';
-    }
+    button.setAttribute('aria-checked', String(checked));
   };
 
   const cleanupFns = checkboxes.map((button) => {
-    setChecked(button, button.getAttribute('aria-checked') === 'true');
+    button.querySelector<HTMLElement>('span[aria-hidden="true"]')?.classList.add('benefits-hero-option-check');
 
     const handleClick = () => {
       const nextChecked = button.getAttribute('aria-checked') !== 'true';
