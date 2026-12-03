@@ -1,4 +1,5 @@
-import { isMarketplaceEligible as hasCompletedMarketplaceProfile } from '../services/marketplaceEligibility.service';
+import { TalentResume } from '../models/TalentResume';
+import { filterMarketplaceEligible } from '../services/marketplaceEligibility.service';
 import { resolveCompanyRequestDetails } from '../utils/companyRequestDetails';
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
@@ -85,11 +86,12 @@ function normalizePortfolioProjects(values: unknown) {
       const imageUrl = typeof project?.imageUrl === 'string' ? project.imageUrl.trim() : '';
       const tags = normalizeStringList(project?.tags, 8);
 
-      if (!title || !description || !imageUrl) {
+      if (!title || !description) {
         return null;
       }
 
-      return { title, description, imageUrl, tags };
+      const projectLink = typeof project.projectLink === 'string' && /^https?:\/\//i.test(project.projectLink) ? project.projectLink : '';
+      return { title, description, imageUrl, tags, projectLink };
     })
     .filter(Boolean);
 }
@@ -464,13 +466,56 @@ export async function getMarketplaceTalent(req: Request, res: Response, next: Ne
 
     ok(
       res,
-      workers
-        .filter((worker) => hasCompletedMarketplaceProfile(worker))
+      (await filterMarketplaceEligible(workers))
         .map((worker) => mapWorkerToMarketplaceTalent(worker)),
     );
   } catch (err) {
     next(err);
   }
+}
+
+function requireMarketplaceCompany(req: Request) {
+  if (!req.user?.companyId || !['company_admin', 'hr_manager', 'finance', 'viewer'].includes(req.user.role)) {
+    throw Errors.Forbidden();
+  }
+}
+
+export async function getClientMarketplaceTalentProfile(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireMarketplaceCompany(req);
+    const worker = await Worker.findOne({ _id: req.params.id, workerType: 'contractor' }).lean();
+    if (!worker || !(await filterMarketplaceEligible([worker])).length) throw Errors.NotFound('Marketplace profile');
+    const details = worker.talentProfileDetails;
+    const resume = await TalentResume.findById(worker._id).select('fileName').lean();
+    const languages = worker.contractorProfile?.languages ?? [];
+    res.setHeader('Cache-Control', 'private, no-store');
+    ok(res, {
+      ...mapWorkerToMarketplaceTalentDetail(worker),
+      experience: details?.experience ?? [],
+      education: details?.education ?? [],
+      certifications: details?.certifications ?? [],
+      languageDetails: languages.map(language => ({
+        language,
+        proficiency: details?.languages?.find(item => item.language.toLowerCase() === language.toLowerCase())?.proficiency ?? '',
+      })),
+      social: details?.social ?? {},
+      yearsOfExperience: worker.contractorProfile?.yearsOfExperience ?? null,
+      resumeName: resume?.fileName ?? null,
+    });
+  } catch (error) { next(error); }
+}
+
+export async function downloadMarketplaceTalentResume(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireMarketplaceCompany(req);
+    const worker = await Worker.findOne({ _id: req.params.id, workerType: 'contractor' }).lean();
+    if (!worker || !(await filterMarketplaceEligible([worker])).length) throw Errors.NotFound('Marketplace profile');
+    const resume = await TalentResume.findById(worker._id).select('+bytes');
+    if (!resume) throw Errors.NotFound('Résumé');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.type('application/pdf').attachment(resume.fileName).send(resume.bytes);
+  } catch (error) { next(error); }
 }
 
 export async function getMarketplaceTalentProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -481,7 +526,7 @@ export async function getMarketplaceTalentProfile(req: Request, res: Response, n
       status: { $nin: ['invited', 'terminated'] },
     }).lean();
 
-    if (!worker || !hasCompletedMarketplaceProfile(worker)) {
+    if (!worker || !(await filterMarketplaceEligible([worker])).length) {
       throw Errors.NotFound('Marketplace profile');
     }
 
@@ -504,7 +549,7 @@ export async function createMarketplaceOrderDraft(req: Request, res: Response, n
       status: { $nin: ['invited', 'terminated'] },
     });
 
-    if (!worker || !hasCompletedMarketplaceProfile(worker)) {
+    if (!worker || !(await filterMarketplaceEligible([worker])).length) {
       throw Errors.NotFound('Marketplace profile');
     }
 

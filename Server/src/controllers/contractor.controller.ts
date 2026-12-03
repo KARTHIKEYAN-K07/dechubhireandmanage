@@ -1,8 +1,9 @@
+import { parseTalentProfile } from '../utils/talentProfileValidation';
 import {contractorBillingPeriod} from '../services/contractorMonthlyInvoices.service';
 import {ensureContractorMonthlyIndexes} from '../models/Invoice';
 import {notifyAdminLogin,notifyAdminProfileCompletion} from '../services/adminActivityEmail.service';
 import { ProjectTask } from '../models/ProjectTask';
-import { marketplaceProfileCompletion, isMarketplaceEligible } from '../services/marketplaceEligibility.service';
+import { marketplaceProfileStatus } from '../services/marketplaceEligibility.service';
 import { uploadVerificationFile, removeVerificationFile, validateVerificationFile, type VerificationFile } from '../services/verificationStorage.service';
 import { Project } from '../models/Project';
 import { notifyInvoiceAdmin } from '../services/invoiceReview.service';
@@ -99,7 +100,9 @@ function getSelfSignupOnboardingStep(worker: InstanceType<typeof Worker>): numbe
     return 0;
   }
 
-  if (!hasCompletedPersonalDetails(worker)) {
+  const city = worker.contractorProfile?.city?.trim() || worker.contractorProfile?.address?.city?.trim();
+  const country = worker.contractorProfile?.address?.country?.trim() || worker.country?.trim();
+  if (!city || !country || country.toLowerCase() === 'unknown') {
     return 1;
   }
 
@@ -188,7 +191,7 @@ function normalizePortfolioProjects(values: unknown) {
       const imageUrl = typeof project?.imageUrl === 'string' ? project.imageUrl.trim() : '';
       const tags = normalizeStringList(project?.tags, 8);
 
-      if (!title || !description || !imageUrl) {
+      if (!title || !description) {
         return null;
       }
 
@@ -445,6 +448,8 @@ const selfSignupSchema = z.object({
   lastName: z.string().trim().min(1).max(50),
   email: z.string().trim().email(),
   phone: z.string().trim().regex(/^[+\d][\d\s()-]{6,19}$/, 'Enter a valid contact number'),
+  city: z.string().trim().min(1).max(80).optional(),
+  country: z.string().trim().min(1).max(80).refine(value => value.toLowerCase() !== 'unknown').optional(),
   password: z.string().min(8),
 });
 
@@ -486,7 +491,7 @@ export async function setPassword(req: Request, res: Response, next: NextFunctio
 
 export async function selfSignup(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { firstName, lastName, email, phone, password } = selfSignupSchema.parse(req.body);
+    const { firstName, lastName, email, phone, password, city, country } = selfSignupSchema.parse(req.body);
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedPhone = phone.trim();
 
@@ -512,13 +517,13 @@ export async function selfSignup(req: Request, res: Response, next: NextFunction
       );
     }
 
-    const worker = await Worker.create({
+    const worker = new Worker({
       companyId: company._id,
       firstName,
       lastName,
       email: normalizedEmail,
       phone: normalizedPhone,
-      country: 'Unknown',
+      country: country ?? 'Unknown',
       track: 'track_2_us',
       workerType: 'contractor',
       roleTitle: 'Freelancer',
@@ -531,7 +536,7 @@ export async function selfSignup(req: Request, res: Response, next: NextFunction
       payFrequency: 'monthly',
       noticePeriodDays: 30,
       scopeOfWork: 'Self-signup freelancer profile',
-      passwordHash: await bcrypt.hash(password, 12),
+
       contractorProfile: {
         dateOfBirth: new Date('2000-01-01'),
         nationality: '',
@@ -539,14 +544,14 @@ export async function selfSignup(req: Request, res: Response, next: NextFunction
         marketplaceBio: 'Tell companies about your strongest skills and the kind of freelance work you want.',
         marketplaceAvailability: 'available_now',
         marketplaceRate: 0,
-        city: '',
+        city: city ?? '',
         address: {
           line1: '',
           line2: '',
-          city: '',
+          city: city ?? '',
           state: '',
           postalCode: '',
-          country: '',
+          country: country ?? '',
         },
         taxId: '',
         skills: [],
@@ -567,7 +572,12 @@ export async function selfSignup(req: Request, res: Response, next: NextFunction
     });
     const refreshToken = signRefreshToken({ sub: worker._id.toString() });
 
-    worker.refreshTokenHash = await hashToken(refreshToken);
+    const [passwordHash, refreshTokenHash] = await Promise.all([
+      bcrypt.hash(password, 12),
+      hashToken(refreshToken),
+    ]);
+    worker.passwordHash = passwordHash;
+    worker.refreshTokenHash = refreshTokenHash;
     worker.lastLoginAt = new Date();
     await worker.save();
     notifyAdminProfileCompletion('contractor',String(worker._id));
@@ -609,9 +619,9 @@ const skillsSchema = z.object({
 const portfolioProjectSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().min(1).max(400),
-  imageUrl: z.string().trim().url(),
-  projectLink: z.string().trim().max(500).refine(value => !value || /^https?:\/\//i.test(value) && z.string().url().safeParse(value).success, 'Enter a valid web URL').optional(),
-  tags: z.array(z.string().trim().min(1).max(40)).max(8),
+  imageUrl: z.string().trim().refine(value => !value || z.string().url().safeParse(value).success, 'Upload a valid project image').default(''),
+  projectLink: z.string().trim().max(500).refine(value => !value || /^https?:\/\//i.test(value) && z.string().url().safeParse(value).success, 'Enter a valid live project link').optional(),
+  tags: z.array(z.string().trim().min(1).max(40, 'Each portfolio tag must be 40 characters or fewer')).max(8, 'Use up to 8 tags per portfolio project'),
 });
 
 const servicePackageSchema = z.object({
@@ -649,38 +659,6 @@ const profileUpdateSchema = z.object({
   servicePackages: z.array(servicePackageSchema).min(1).max(3).optional(),
   faqItems: z.array(faqItemSchema).max(12),
 });
-
-const profileFieldLabels: Record<string, string> = {
-  firstName: 'First name', lastName: 'Last name', marketplaceTitle: 'Professional title',
-  yearsOfExperience: 'Years of experience', marketplaceBio: 'Profile summary',
-  marketplaceAvailability: 'Availability', marketplaceRate: 'Expected hourly rate',
-  marketplaceMonthlyRate: 'Expected monthly rate', city: 'City', country: 'Country',
-  responseTimeHours: 'Average response time', skills: 'Skills shown in marketplace',
-  languages: 'Languages', profilePhotoUrl: 'Profile photo', bannerImageUrl: 'Marketplace banner',
-  profileOverview: 'Public profile overview', portfolioProjects: 'Portfolio projects',
-  servicePackages: 'Service packages', faqItems: 'FAQ',
-};
-
-const profileItemFieldLabels: Record<string, string> = {
-  title: 'Title', description: 'Description', imageUrl: 'Project image', tags: 'Tags',
-  name: 'Name', price: 'Price', deliveryDays: 'Delivery days', revisions: 'Revisions',
-  features: 'Features', question: 'Question', answer: 'Answer',
-};
-
-const profileValidationErrorMap: z.ZodErrorMap = (issue, context) => {
-  const [field, index, itemField] = issue.path;
-  let label = profileFieldLabels[String(field)] ?? 'Public profile';
-  if (typeof index === 'number') label += ` #${index + 1}`;
-  if (typeof itemField === 'string') label += ` → ${profileItemFieldLabels[itemField] ?? itemField}`;
-
-  if (issue.code === 'too_small' && issue.type === 'string') {
-    return { message: issue.minimum === 1 ? `${label} is required.` : `${label} must be at least ${issue.minimum} characters.` };
-  }
-  if (issue.code === 'too_big' && issue.type === 'string') {
-    return { message: `${label} must be at most ${issue.maximum} characters.` };
-  }
-  return { message: `${label}: ${context.defaultError}` };
-};
 
 export async function savePersonalDetails(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -801,7 +779,7 @@ export async function getMyContract(req: Request, res: Response, next: NextFunct
 
 export async function updateSkills(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { skills } = skillsSchema.parse(req.body);
+    const { skills } = parseTalentProfile(skillsSchema, req.body);
     const worker = await getWorkerFromReq(req);
 
     const cleanedSkills = Array.from(
@@ -862,7 +840,7 @@ const inlineProfileSchema = profileUpdateSchema.pick({
 
 export async function updateProfileSection(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = inlineProfileSchema.parse(req.body);
+    const data = parseTalentProfile(inlineProfileSchema, req.body);
     const { firstName, lastName, country, phone, ...profile } = data;
     const worker = await getWorkerFromReq(req);
     if (worker.status === 'terminated') throw Errors.Forbidden();
@@ -891,20 +869,18 @@ export async function updateProfileSection(req: Request, res: Response, next: Ne
     }
     await worker.save();
     notifyAdminProfileCompletion('contractor', String(worker._id));
-    const completion = marketplaceProfileCompletion(worker);
+    const completion = await marketplaceProfileStatus(worker);
     ok(res, {
       ...data,
       marketplaceAvailabilityLabel: getMarketplaceProfile(worker).marketplaceAvailabilityLabel,
-      marketplaceProfileComplete: completion.complete,
-      marketplaceMissingFields: completion.missingFields,
-      marketplaceEligible: isMarketplaceEligible(worker),
+      ...completion,
     });
   } catch (error) { next(error); }
 }
 
 export async function updateProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const data = profileUpdateSchema.parse(req.body, { errorMap: profileValidationErrorMap });
+    const data = parseTalentProfile(profileUpdateSchema, req.body);
     const worker = await getWorkerFromReq(req);
 
     const cleanedSkills = Array.from(
@@ -975,9 +951,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       status: worker.status,
       kycStatus: worker.kycStatus,
       kycDocumentsSubmitted: hasSubmittedKyc(worker),
-      marketplaceProfileComplete: marketplaceProfileCompletion(worker).complete,
-      marketplaceMissingFields: marketplaceProfileCompletion(worker).missingFields,
-      marketplaceEligible: isMarketplaceEligible(worker),
+      ...await marketplaceProfileStatus(worker),
       kycSubmittedAt: worker.kycData?.submittedAt ?? null,
       payRate: worker.payRate,
       payCurrency: worker.payCurrency,
@@ -1178,9 +1152,7 @@ export async function getMe(req: Request, res: Response, next: NextFunction): Pr
       status:        worker.status,
       kycStatus:     worker.kycStatus,
       kycDocumentsSubmitted: hasSubmittedKyc(worker),
-      marketplaceProfileComplete: marketplaceProfileCompletion(worker).complete,
-      marketplaceMissingFields: marketplaceProfileCompletion(worker).missingFields,
-      marketplaceEligible: isMarketplaceEligible(worker),
+      ...await marketplaceProfileStatus(worker),
       kycSubmittedAt: worker.kycData?.submittedAt ?? null,
       payRate:       worker.payRate,
       payCurrency:   worker.payCurrency,

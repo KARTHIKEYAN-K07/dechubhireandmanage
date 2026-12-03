@@ -26,6 +26,7 @@ export interface MarketplacePortfolioProject {
   description: string;
   imageUrl: string;
   tags: string[];
+  projectLink?: string;
 }
 
 export interface MarketplaceServicePackage {
@@ -53,6 +54,13 @@ export interface MarketplaceFaqItem {
 
 export interface MarketplaceTalentProfileDetail extends MarketplaceTalentProfile {
   email: string;
+  yearsOfExperience?: number | null;
+  experience?: Array<{ company: string; designation: string; duration: string; responsibilities: string; achievements: string }>;
+  education?: Array<{ degree: string; institution: string; specialization: string; graduationYear: string }>;
+  certifications?: Array<{ name: string; issuer: string; credentialLink: string; expiryDate: string }>;
+  languageDetails?: Array<{ language: string; proficiency: string }>;
+  social?: Record<string, string>;
+  resumeName?: string | null;
   responseTimeHours: number;
   languages: string[];
   profilePhotoUrl?: string;
@@ -180,15 +188,20 @@ export async function getMarketplaceTalent(): Promise<MarketplaceTalentProfile[]
   }
 }
 
-export async function getMarketplaceTalentProfile(workerId: string): Promise<MarketplaceTalentProfileDetail> {
+export async function getMarketplaceTalentProfile(workerId: string, clientDashboard = false): Promise<MarketplaceTalentProfileDetail> {
   try {
-    const res = await api.get<ApiResponse<MarketplaceTalentProfileDetail>>(`/workers/marketplace/${workerId}`, {
+    const res = await api.get<ApiResponse<MarketplaceTalentProfileDetail>>(`/workers/marketplace/${workerId}${clientDashboard ? '/client-profile' : ''}`, {
       headers: { Authorization: undefined },
     });
     return normalizeMarketplaceProfile(unwrapApiData(res.data));
   } catch (err) {
     throw normalizeError(err);
   }
+}
+
+export async function getMarketplaceTalentResume(workerId: string): Promise<Blob> {
+  const response = await api.get<Blob>(`/workers/marketplace/${workerId}/resume`, { responseType: 'blob' });
+  return response.data;
 }
 
 export async function createMarketplaceOrderDraft(

@@ -67,3 +67,19 @@
 .bridge-freelancer-signup textarea:focus,
 .bridge-freelancer-signup select:focus { border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.12); }
 .bridge-freelancer-signup .fsp-back:hover { color:#6d28d9; }
+
+.bridge-freelancer-signup .fsp-signin {
+  margin: 24px 0 0;
+  text-align: center;
+  color: #625b79;
+  font-size: .95rem;
+}
+.bridge-freelancer-signup .fsp-signin a {
+  color: #2154cc;
+  font-weight: 600;
+  text-decoration: none;
+}
+.bridge-freelancer-signup .fsp-signin a:hover,
+.bridge-freelancer-signup .fsp-signin a:focus-visible {
+  text-decoration: underline;
+}

@@ -1,3 +1,4 @@
+import { contractorApi } from '../contractor/api/contractor.api';
 import BridgeLogo from '../components/common/BridgeLogo';
 import AppLoader from '../components/common/AppLoader';
 import { useEffect, useMemo, useState } from 'react';
@@ -5,53 +6,20 @@ import '../contractor/contractor.css';
 import './freelancer-signup.css';
 import type { ContractorOnboardingData } from '../contractor/types/contractor.types';
 import { INITIAL_ONBOARDING } from '../contractor/types/contractor.types';
-import { contractorTokenStore, getContractorProfile, selfSignupContractor } from '../contractor/api/contractor.api';
-import Step2PersonalDetails from '../contractor/steps/Step2PersonalDetails';
+import { contractorTokenStore, getContractorProfile, selfSignupContractor, uploadKyc } from '../contractor/api/contractor.api';
 import Step3KYC from '../contractor/steps/Step3Kyc';
-
-interface FreelancerProfile {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  dateOfBirth: string;
-  nationality: string;
-  addressLine1: string;
-  addressLine2: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-  taxId: string;
-  idType: string;
-  idNumber: string;
-  paymentMethod: string;
-  wiseEmail: string;
-  bankName: string;
-  accountNumber: string;
-  routingNumber: string;
-  swiftCode: string;
-  paypalEmail: string;
-}
 
 interface FreelancerSignupPageProps {
   onBack: () => void;
-  onComplete: (profile: FreelancerProfile) => void;
 }
 
-function inferOnboardingStepFromProfile(profile: {
-  dateOfBirth?: string; nationality?: string; addressLine1?: string;
-  city?: string; postalCode?: string; country?: string; taxId?: string;
-}): number {
-  return profile.dateOfBirth && profile.nationality?.trim() && profile.addressLine1?.trim()
-    && profile.city?.trim() && profile.postalCode?.trim() && profile.country?.trim()
-    && profile.taxId?.trim() ? 2 : 1;
+function inferOnboardingStepFromProfile(profile: { city?: string; country?: string }): number {
+  return profile.city?.trim() && profile.country?.trim() && profile.country.trim().toLowerCase() !== 'unknown' ? 1 : 0;
 }
 
 const STEPS = [
-  { label: 'Create account', desc: 'Set up your freelancer profile' },
-  { label: 'Personal details', desc: 'Complete your profile' },
-  { label: 'Identity check', desc: 'Verify for payments' },
+  { label: 'Create account', desc: 'Enter your account details' },
+  { label: 'Identity check', desc: 'Upload identity documents' },
 ] as const;
 
 const PHONE_CODES = [
@@ -67,9 +35,10 @@ const PHONE_CODES = [
 
 export default function FreelancerSignupPage({
   onBack,
-  onComplete,
 }: FreelancerSignupPageProps) {
   const [step, setStep] = useState(0);
+  const [accountCreated, setAccountCreated] = useState(false);
+  const [savedContactNumber, setSavedContactNumber] = useState('');
   const [resumeLoading, setResumeLoading] = useState(true);
   const [accountLoading, setAccountLoading] = useState(false);
   const [accountError, setAccountError] = useState('');
@@ -95,7 +64,12 @@ export default function FreelancerSignupPage({
     let cancelled = false;
 
     async function loadExistingContractor() {
+      if (!resumeMode) {
+        setResumeLoading(false);
+        return;
+      }
       if (!contractorTokenStore.getAccess()) {
+        window.location.replace('/talent/login');
         if (!cancelled) {
           setResumeLoading(false);
         }
@@ -106,6 +80,8 @@ export default function FreelancerSignupPage({
         const profile = await getContractorProfile();
         if (cancelled) return;
 
+        setAccountCreated(true);
+        setSavedContactNumber(profile.phone ?? '');
         setAccount((prev) => ({
           ...prev,
           firstName: profile.firstName ?? prev.firstName,
@@ -135,7 +111,7 @@ export default function FreelancerSignupPage({
           paypalEmail: profile.paypalEmail ?? '',
         }));
 
-        if (!resumeMode || profile.kycDocumentsSubmitted) {
+        if (profile.kycDocumentsSubmitted) {
           window.location.replace('/talent/dashboard');
           return;
         }
@@ -185,7 +161,7 @@ export default function FreelancerSignupPage({
     if (!account.lastName.trim()) nextErrors.lastName = 'Last name is required';
     if (!account.email.trim()) {
       nextErrors.email = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.email.trim())) {
       nextErrors.email = 'Enter a valid email address';
     }
     if (!account.phone.trim()) {
@@ -204,75 +180,100 @@ export default function FreelancerSignupPage({
       nextErrors.confirmPassword = 'Passwords do not match';
     }
 
+    if (!form.city.trim() || form.city.trim().length > 80) nextErrors.city = 'Enter a city (up to 80 characters)';
+    if (!form.country.trim() || form.country.trim().toLowerCase() === 'unknown' || form.country.trim().length > 80) nextErrors.country = 'Enter a country (up to 80 characters)';
     return nextErrors;
   };
 
-  const finishSignup = () => {
-    const profile: FreelancerProfile = {
-      firstName: account.firstName.trim(),
-      lastName: account.lastName.trim(),
-      email: account.email.trim().toLowerCase(),
-      phone: `${account.phoneCode} ${account.phone.trim()}`,
-      dateOfBirth: form.dateOfBirth,
-      nationality: form.nationality.trim(),
-      addressLine1: form.addressLine1.trim(),
-      addressLine2: form.addressLine2.trim(),
-      city: form.city.trim(),
-      state: form.state.trim(),
-      postalCode: form.postalCode.trim(),
-      country: form.country.trim(),
-      taxId: form.taxId.trim(),
-      idType: form.idType,
-      idNumber: form.idNumber.trim(),
-      paymentMethod: form.paymentMethod,
-      wiseEmail: form.wiseEmail.trim(),
-      bankName: form.bankName.trim(),
-      accountNumber: form.accountNumber.trim(),
-      routingNumber: form.routingNumber.trim(),
-      swiftCode: form.swiftCode.trim(),
-      paypalEmail: form.paypalEmail.trim(),
-    };
+  const finishSignup = () => window.location.replace('/talent/dashboard');
 
-    onComplete(profile);
-    window.location.replace('/talent/dashboard');
-  };
-
-  const handleFirstStepContinue = async () => {
+  function handleFirstStepContinue() {
     const nextErrors = validateAccountStep();
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    setStep(1);
+  }
 
-    setAccountLoading(true);
-    setAccountError('');
-    try {
-      await selfSignupContractor({
-        firstName: account.firstName.trim(),
-        lastName: account.lastName.trim(),
-        email: account.email.trim().toLowerCase(),
-        phone: `${account.phoneCode} ${account.phone.trim()}`,
-        password: account.password,
-      });
-      window.location.replace('/talent/dashboard');
-    } catch (err) {
-      setAccountError((err as Error).message ?? 'Failed to create your account.');
-    } finally {
-      setAccountLoading(false);
+  async function verifySignupAccount() {
+    const current = await getContractorProfile();
+    if (current.email.toLowerCase() !== account.email.trim().toLowerCase()) {
+      throw new Error('Your signed-in account changed. Sign in with the email you used for signup.');
     }
-  };
+  }
+
+  async function submitSignup() {
+    if (!form.idFrontFile || !form.selfieFile) throw new Error('Upload your ID and selfie to continue.');
+    if (!accountCreated) {
+      const nextErrors = validateAccountStep();
+      if (Object.keys(nextErrors).length) {
+        setErrors(nextErrors);
+        setStep(0);
+        return Promise.reject(new Error('Review your account details before submitting.'));
+      }
+      try {
+        await selfSignupContractor({
+          firstName: account.firstName.trim(),
+          lastName: account.lastName.trim(),
+          email: account.email.trim().toLowerCase(),
+          phone: account.phoneCode + ' ' + account.phone.trim(),
+          password: account.password,
+          city: form.city.trim(),
+          country: form.country.trim(),
+        });
+      } catch (error) {
+        const failure = error as { code?: string; message?: string };
+        setAccountError(failure.code === 'TIMEOUT'
+          ? 'The server took too long to respond. Try signing in first, since your account may already have been created.'
+          : failure.message ?? 'Failed to create your account.');
+        setStep(0);
+        throw error;
+      }
+      setAccountCreated(true);
+      setSavedContactNumber(account.phoneCode + ' ' + account.phone.trim());
+      setAccount(current => ({ ...current, password: '', confirmPassword: '' }));
+    }
+    if (accountCreated) await verifySignupAccount();
+    await uploadKyc(form.idType, form.idNumber, form.idFrontFile, form.idBackFile, form.selfieFile);
+  }
 
   const handleBack = () => {
-    if (resumeMode && step <= 1 && contractorTokenStore.getAccess()) {
-      window.location.replace('/talent/dashboard');
-      return;
-    }
     if (step === 0) {
       onBack();
       return;
     }
     setStep((prev) => prev - 1);
   };
+
+  async function continueExistingAccount() {
+    if (accountLoading) return;
+    if (inferOnboardingStepFromProfile(form) === 0) {
+      setAccountError('Enter your city and country to continue.');
+      return;
+    }
+    setAccountLoading(true);
+    setAccountError('');
+    try {
+      await verifySignupAccount();
+      await contractorApi.patch('/me/profile', { city: form.city.trim(), country: form.country.trim() });
+      setStep(1);
+    } catch (error) {
+      setAccountError((error as Error).message || 'Unable to save your location.');
+    } finally { setAccountLoading(false); }
+  }
+
+  const locationFields = <div className="cp-row-2">
+    {(['city', 'country'] as const).map(key => <div className="cp-field" key={key}>
+      <label className="cp-label" htmlFor={'signup-' + key}>{key === 'city' ? 'City' : 'Country'} <span className="cp-req">*</span></label>
+      <input className="cp-input" id={'signup-' + key} maxLength={80} autoComplete={key === 'city' ? 'address-level2' : 'country-name'}
+        placeholder={key === 'city' ? 'Enter your city' : 'Enter your country'}
+        value={form[key].toLowerCase() === 'unknown' ? '' : form[key]} onChange={event => {
+          updateStringField(key, event.target.value);
+          setErrors(previous => ({ ...previous, [key]: '' }));
+          setAccountError('');
+        }} />
+      {errors[key] && <p className="cp-field-error">{errors[key]}</p>}
+    </div>)}
+  </div>;
 
   if (resumeLoading) {
     return <AppLoader label="Loading your signup progress" />;
@@ -287,15 +288,15 @@ export default function FreelancerSignupPage({
           </div>
 
           <div className="cp-welcome">
-            <div className="cp-welcome-tag">Freelancer signup</div>
-            <div className="cp-welcome-company">Create your freelancer account</div>
+            <div className="cp-welcome-tag">Talent signup</div>
+            <div className="cp-welcome-company">Create your account</div>
             <div className="cp-welcome-role">
               {resumeMode
-                ? 'Add your personal details and submit identity documents to finish verification.'
-                : 'Create your account, then complete your profile from the talent dashboard.'}
+                ? 'Upload your identity documents to finish signup.'
+                : 'Create your account and upload your identity documents.'}
             </div>
 
-            {resumeMode && <div className="cp-progress-steps">
+            <div className="cp-progress-steps">
               {STEPS.map((item, index) => {
                 const state = index < step ? 'done' : index === step ? 'active' : 'pending';
                 return (
@@ -308,7 +309,7 @@ export default function FreelancerSignupPage({
                   </div>
                 );
               })}
-            </div>}
+            </div>
           </div>
 
           <div className="cp-left-footer">
@@ -319,9 +320,43 @@ export default function FreelancerSignupPage({
         </aside>
 
         <div className="cp-right">
-          {step === 0 && (
+          {step === 0 && accountCreated && (
             <div className="cp-form-card">
-              <button className="fsp-back" onClick={handleBack}>
+              <div className="cp-form-title">Create account</div>
+              <div className="cp-form-sub">Your account has been created.</div>
+              {accountError && <div className="cp-error" role="alert">{accountError}</div>}
+              <div className="cp-field">
+                <label className="cp-label" htmlFor="signup-created-email">Email</label>
+                <input className="cp-input" id="signup-created-email" type="email" value={account.email} readOnly />
+              </div>
+              <div className="cp-row-2">
+                <div className="cp-field">
+                  <label className="cp-label" htmlFor="signup-created-first-name">First name</label>
+                  <input className="cp-input" id="signup-created-first-name" value={account.firstName} readOnly />
+                </div>
+                <div className="cp-field">
+                  <label className="cp-label" htmlFor="signup-created-last-name">Last name</label>
+                  <input className="cp-input" id="signup-created-last-name" value={account.lastName} readOnly />
+                </div>
+              </div>
+              <div className="cp-field">
+                <label className="cp-label" htmlFor="signup-created-phone">Contact number</label>
+                <input className="cp-input" id="signup-created-phone" type="tel" value={savedContactNumber} readOnly />
+              </div>
+              <div className="cp-field">
+                <label className="cp-label" htmlFor="signup-created-password">Password</label>
+                <input className="cp-input" id="signup-created-password" type="password"
+                  placeholder="••••••••" autoComplete="off" readOnly aria-describedby="signup-created-password-note" />
+                <p className="fsp-note" id="signup-created-password-note">Password already set.</p>
+              </div>
+              {locationFields}
+<button type="button" className="cp-btn-primary" disabled={accountLoading} onClick={() => void continueExistingAccount()}>Continue to identity check</button>
+            </div>
+          )}
+
+          {step === 0 && !accountCreated && (
+            <form className="cp-form-card" noValidate onSubmit={event => { event.preventDefault(); if (!accountLoading) void handleFirstStepContinue(); }}>
+              <button type="button" className="fsp-back" onClick={handleBack}>
                 Back
               </button>
 
@@ -418,33 +453,26 @@ export default function FreelancerSignupPage({
                 {errors.confirmPassword && <p className="cp-field-error">{errors.confirmPassword}</p>}
               </div>
 
+              {locationFields}
               <p className="fsp-note">
-                You can complete your profile and identity verification from your dashboard.
+                Next, upload your identity documents.
               </p>
 
-              <button type="button" className="cp-btn-primary" onClick={handleFirstStepContinue} disabled={accountLoading}>
-                {accountLoading ? 'Creating account...' : 'Create account'}
+              <button type="submit" className="cp-btn-primary" disabled={accountLoading}>
+                Continue to identity check
               </button>
-            </div>
+              <p className="fsp-signin">Already have an account? <a href="/talent/login">Sign in</a></p>
+            </form>
           )}
 
           {step === 1 && (
-            <Step2PersonalDetails
-              data={form}
-              onChange={updateStringField}
-              onBack={handleBack}
-              onNext={() => setStep(2)}
-              submitLabel="Continue to identity check →"
-            />
-          )}
-
-          {step === 2 && (
             <Step3KYC
               data={form}
               onChange={(key, value) => updateFormField(key, value as ContractorOnboardingData[typeof key])}
               onBack={handleBack}
+              onSubmitOverride={submitSignup}
               onNext={finishSignup}
-              submitLabel="Submit KYC and go to dashboard"
+              submitLabel="Submit signup"
             />
           )}
 

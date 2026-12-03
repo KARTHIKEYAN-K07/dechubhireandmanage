@@ -68,7 +68,7 @@ export default function VerificationDocuments() {
     <section className="cd-profile-summary-card cd-verification-card" aria-labelledby="verification-documents-heading">
       <div className="cd-verification-header">
         <div>
-          <h2 className="cd-profile-section-title" id="verification-documents-heading">Verification documents</h2>
+          <h2 className="cd-profile-section-title" id="verification-documents-heading">Verification documents<span className="talent-profile-required" aria-label="Required for marketplace"> *</span></h2>
           <p>Private documents used to verify your identity.</p>
         </div>
         {details?.canEdit && !editing && <button type="button" className="cp-btn-secondary" onClick={() => { setEditing(true); setError(''); }}>Edit documents</button>}
@@ -79,7 +79,10 @@ export default function VerificationDocuments() {
         <>
           <div className="cd-verification-meta">
             {details.idType && <p>Selected ID <strong>{idTypeLabels[details.idType] ?? details.idType.replace(/_/g, ' ')}</strong></p>}
-            {details.documents.length === 0 && <p>No verification documents submitted yet.</p>}
+            {details.documents.length === 0 && <div>
+              <p>No verification documents submitted yet.</p>
+              {!details.canEdit && <a href="/talent/signup?resume=1">Finish signup</a>}
+            </div>}
             {details.documents.length > 0 && details.status !== 'pending' && <span className={`cd-verification-status cd-verification-status--${details.status}`}>{details.status === 'approved' ? 'Approved' : 'Rejected'}</span>}
           </div>
           <div className="cd-verification-list">

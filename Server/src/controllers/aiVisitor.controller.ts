@@ -7,7 +7,7 @@ import { AiConversation } from '../models/AiConversation';
 import { AiTalentSearch, type AiTalentMatchType } from '../models/AiTalentSearch';
 import { TalentRequest } from '../models/TalentRequest';
 import { Worker } from '../models/Worker';
-import { isMarketplaceEligible } from '../services/marketplaceEligibility.service';
+import { filterMarketplaceEligible } from '../services/marketplaceEligibility.service';
 import { queueBookDemoSubmissionToGoogleSheets } from '../services/googleSheets.service';
 import { sendAiCallbackAdminNotificationEmail, sendTalentRequestAdminNotificationEmail } from '../utils/email';
 import { logger } from '../utils/logger';
@@ -246,8 +246,7 @@ export async function searchAiTalent(req: Request, res: Response): Promise<void>
     const requestedSkills = Array.from(new Set(data.skills.map((skill) => skill.toLowerCase().trim()).filter(Boolean)));
     const levelWords = matchWords(data.level ?? '');
 
-    const scored = workers
-      .filter((worker) => isMarketplaceEligible(worker))
+    const scored = (await filterMarketplaceEligible(workers))
       .filter((worker) => !requiresVerifiedTalent() || (worker.status === 'active' && worker.kycStatus === 'approved'))
       .map((worker) => {
         const title = (worker.contractorProfile?.marketplaceTitle?.trim() || worker.roleTitle || 'Freelancer').toLowerCase();

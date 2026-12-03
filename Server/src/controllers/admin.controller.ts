@@ -1,4 +1,4 @@
-import { isMarketplaceEligible as hasCompletedMarketplaceProfile } from '../services/marketplaceEligibility.service';
+import { filterMarketplaceEligible } from '../services/marketplaceEligibility.service';
 import { Project } from '../models/Project';
 import { CompanyNotification } from '../models/CompanyNotification';
 import { logger } from '../utils/logger';
@@ -723,8 +723,7 @@ export async function listMarketplaceCandidatesForAdmin(req: Request, res: Respo
       status: { $nin: ['invited', 'terminated'] },
     }).lean();
 
-    const filtered = workers
-      .filter((worker) => hasCompletedMarketplaceProfile(worker))
+    const filtered = (await filterMarketplaceEligible(workers))
       .map((worker) => ({
         worker,
         card: formatMarketplaceCandidateCard(worker),

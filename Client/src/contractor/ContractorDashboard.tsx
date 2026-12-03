@@ -439,17 +439,10 @@ function ProfilePage({ profile, readOnly, onSaveSkills, onSaveSection }: {
       : profile.country?.trim() && profile.country.trim().toLowerCase() !== 'unknown'
       ? profile.country.trim()
       : 'Not added yet';
-  const rateValue =
-    profile.marketplaceMonthlyRate != null
-      ? `${profile.payCurrency} ${profile.marketplaceMonthlyRate}/mo`
-      : typeof profile.marketplaceRate === 'number' && profile.marketplaceRate > 0
-      ? `${profile.payCurrency} ${profile.marketplaceRate}/hr`
-      : 'Not added yet';
   const summaryValue =
     profile.marketplaceBio?.trim() && !DEFAULT_MARKETPLACE_SUMMARIES.has(profile.marketplaceBio.trim())
       ? profile.marketplaceBio.trim()
       : 'No profile summary added yet.';
-  const hasRateBadge = (profile.marketplaceMonthlyRate ?? profile.marketplaceRate) > 0;
   const heroSkills = Array.isArray(profile.skills) ? profile.skills.slice(0, 2) : [];
   const extraSkillCount = Math.max(Array.isArray(profile.skills) ? profile.skills.length - heroSkills.length : 0, 0);
   const hasDomainValue = domainValue !== 'Not added yet';
@@ -467,15 +460,6 @@ function ProfilePage({ profile, readOnly, onSaveSkills, onSaveSection }: {
             ? 'Your contractor profile and account settings'
             : 'Manage your professional profile and documents.'}
         </div>
-        <ContractorProfileReminder profile={profile} readOnly={readOnly} onComplete={() => {
-          const missing = profile.marketplaceMissingFields?.[0];
-          const section = missing === 'At least one skill' ? 'skills'
-            : missing === 'City' || missing === 'Country' ? 'personal'
-            : missing === 'Rate greater than zero' ? 'marketplace-rate' : 'overview';
-          const card = document.getElementById('talent-profile-' + section);
-          card?.scrollIntoView({ block: 'start' });
-          card?.querySelector<HTMLButtonElement>('header button')?.click();
-        }} />
         <div className="cd-profile-shell">
 
           {profile.bannerImageUrl ? (
@@ -494,8 +478,6 @@ function ProfilePage({ profile, readOnly, onSaveSkills, onSaveSection }: {
                 {hasLocationValue && <span>{locationValue}</span>}
               </div>
               <div className="cd-profile-badges">
-                <span className="cd-profile-badge cd-profile-badge-primary">{profile.marketplaceAvailabilityLabel}</span>
-                {hasRateBadge && <span className="cd-profile-badge">{rateValue}</span>}
                 {heroSkillsLabel && <span className="cd-profile-badge">{heroSkillsLabel}</span>}
               </div>
             </div>
@@ -519,7 +501,6 @@ function ProfilePage({ profile, readOnly, onSaveSkills, onSaveSection }: {
             onSaveSection={onSaveSection}
             onSaveSkills={onSaveSkills}
             summary={summaryValue}
-            rate={rateValue}
           />
         </div>
       </div>
@@ -682,6 +663,15 @@ export default function ContractorDashboard({
     contractorTokenStore.clear();
     window.location.href = '/';
   };
+
+  useEffect(() => {
+    if (isPreviewMode || page !== 'dashboard') return;
+    let active = true;
+    void getContractorProfile().then(data => {
+      if (active) setProfile(normalizeContractorProfile(data));
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [page, isPreviewMode]);
 
   const handleSaveProfileSection = async (payload: Partial<ContractorProfile>) => {
     const { data } = await contractorApi.patch('/me/profile', payload);
