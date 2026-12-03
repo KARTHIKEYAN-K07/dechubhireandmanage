@@ -7,6 +7,7 @@ import { getCompanyProjects, type DeliveryProject } from '../../api/projects.api
 import { listCompanyTalentRequests, type CompanyTalentRequestItem } from '../../api/talentRequests.api';
 import { getMyCompany } from '../../api/company.api';
 import { buildPendingActions } from '../utils/pendingActions';
+import AppLoader from '../../components/common/AppLoader';
 
 function StatCard({
   label,
@@ -210,13 +211,7 @@ export default function DashboardHome({ onNavigate }: Props) {
   };
 
   if (loading) {
-    return (
-      <div className="db-page db-home-page">
-        <div className="db-loading">
-          <div className="db-spinner" /> Loading dashboard...
-        </div>
-      </div>
-    );
+    return <AppLoader label="Loading dashboard" variant="inline" />;
   }
 
   const projectWorkerCount = new Set(projects.flatMap(project => [

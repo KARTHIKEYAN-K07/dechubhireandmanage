@@ -1,4 +1,5 @@
 import BridgeLogo from '../components/common/BridgeLogo';
+import AppLoader from '../components/common/AppLoader';
 import { useEffect, useMemo, useState } from 'react';
 import '../contractor/contractor.css';
 import './freelancer-signup.css';
@@ -134,7 +135,7 @@ export default function FreelancerSignupPage({
           paypalEmail: profile.paypalEmail ?? '',
         }));
 
-        if (profile.kycDocumentsSubmitted) {
+        if (!resumeMode || profile.kycDocumentsSubmitted) {
           window.location.replace('/talent/dashboard');
           return;
         }
@@ -253,7 +254,7 @@ export default function FreelancerSignupPage({
         phone: `${account.phoneCode} ${account.phone.trim()}`,
         password: account.password,
       });
-      setStep(1);
+      window.location.replace('/talent/dashboard');
     } catch (err) {
       setAccountError((err as Error).message ?? 'Failed to create your account.');
     } finally {
@@ -262,11 +263,11 @@ export default function FreelancerSignupPage({
   };
 
   const handleBack = () => {
+    if (resumeMode && step <= 1 && contractorTokenStore.getAccess()) {
+      window.location.replace('/talent/dashboard');
+      return;
+    }
     if (step === 0) {
-      if (resumeMode && contractorTokenStore.getAccess()) {
-        window.location.replace('/talent/dashboard');
-        return;
-      }
       onBack();
       return;
     }
@@ -274,14 +275,7 @@ export default function FreelancerSignupPage({
   };
 
   if (resumeLoading) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#f8fafc' }}>
-        <div style={{ textAlign: 'center' }}>
-          <div className="cp-spinner dark" style={{ width: 28, height: 28, borderWidth: 3, margin: '0 auto 16px' }} />
-          <p style={{ color: '#94a3b8', fontSize: 14 }}>Loading your signup progress...</p>
-        </div>
-      </div>
-    );
+    return <AppLoader label="Loading your signup progress" />;
   }
 
   return (
@@ -297,11 +291,11 @@ export default function FreelancerSignupPage({
             <div className="cp-welcome-company">Create your freelancer account</div>
             <div className="cp-welcome-role">
               {resumeMode
-                ? 'Submit your identity documents to finish signup, then complete your public profile in the dashboard.'
-                : 'Create your account, add personal details, and submit KYC documents before entering your dashboard.'}
+                ? 'Add your personal details and submit identity documents to finish verification.'
+                : 'Create your account, then complete your profile from the talent dashboard.'}
             </div>
 
-            <div className="cp-progress-steps">
+            {resumeMode && <div className="cp-progress-steps">
               {STEPS.map((item, index) => {
                 const state = index < step ? 'done' : index === step ? 'active' : 'pending';
                 return (
@@ -314,7 +308,7 @@ export default function FreelancerSignupPage({
                   </div>
                 );
               })}
-            </div>
+            </div>}
           </div>
 
           <div className="cp-left-footer">
@@ -425,11 +419,11 @@ export default function FreelancerSignupPage({
               </div>
 
               <p className="fsp-note">
-                Step {step + 1} of {STEPS.length}. Complete your personal details and submit KYC documents before entering your dashboard.
+                You can complete your profile and identity verification from your dashboard.
               </p>
 
               <button type="button" className="cp-btn-primary" onClick={handleFirstStepContinue} disabled={accountLoading}>
-                {accountLoading ? 'Creating account...' : 'Create account and continue'}
+                {accountLoading ? 'Creating account...' : 'Create account'}
               </button>
             </div>
           )}

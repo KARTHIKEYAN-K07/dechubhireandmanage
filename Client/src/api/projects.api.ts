@@ -19,6 +19,12 @@ export interface ProjectTeamAccess extends ProjectTeamMember {
   taskSummary: { total: number; todo: number; inProgress: number; completed: number; };
 }
 export interface DeliveryProject {
+  demoMetadata?: {
+    startAt: string;
+    status: 'requested'|'scheduled'|'cancelled';
+    hostName: string;
+    hostEmail: string;
+  };
   contractActivity?:import('../components/ContractActivity').ContractActivityItem[];
   contractVersion?:number;
   contractSentAt?:string|null;

@@ -3,6 +3,7 @@ import { useEffect, useState, useMemo } from 'react';
 import type { Contract, ContractStatus, Invoice, InvoiceStatus } from '../types/dashboard.type';
 import { getContracts, getInvoices, approveInvoice, disputeInvoice, countersignContract } from '../api/dashboard.api';
 import ProjectContractsSection from '../components/ProjectContractsSection';
+import AppLoader from '../../components/common/AppLoader';
 
 function getContractDownloadName(contract: Contract): string {
   const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -166,7 +167,7 @@ export function ContractsPage() {
         </div>
 
         {loading ? (
-          <div className="db-loading"><div className="db-spinner" /> Loading…</div>
+          <AppLoader label="Loading contracts" variant="inline" />
         ) : filtered.length === 0 ? (
           <div className="db-empty">
             <div className="db-empty-icon">📄</div>
@@ -395,7 +396,7 @@ export function InvoicesPage() {
           </div>
 
           {loading ? (
-            <div className="db-loading"><div className="db-spinner" /> Loading…</div>
+            <AppLoader label="Loading invoices" variant="inline" />
           ) : filtered.length === 0 ? (
             <div className="db-empty">
               <div className="db-empty-icon">🧾</div>

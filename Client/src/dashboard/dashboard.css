@@ -171,6 +171,41 @@
   overflow-y: auto;
 }
 
+.db-sidebar .db-nav {
+  scrollbar-width: thin;
+  scrollbar-color: #a998dc transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .db-sidebar .db-nav {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .db-sidebar .db-nav::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .db-sidebar .db-nav::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .db-sidebar .db-nav::-webkit-scrollbar-thumb {
+    background: #a998dc;
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+  }
+
+  .db-sidebar .db-nav::-webkit-scrollbar-thumb:hover {
+    background-color: #ddd2ff;
+  }
+
+  .db-sidebar .db-nav::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
 .db-nav-section {
   padding: 12px 20px 5px;
   font-size: 11px;

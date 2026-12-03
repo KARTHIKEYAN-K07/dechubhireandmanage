@@ -9,6 +9,7 @@ import { ContractorNotification } from '../models/ContractorNotification';
 import { Project } from '../models/Project';
 import { ProjectTask } from '../models/ProjectTask';
 import { TalentRequest } from '../models/TalentRequest';
+import { DemoBooking } from '../models/DemoBooking';
 import { Worker } from '../models/Worker';
 import { env } from '../config/env';
 import { AppError, Errors, created, ok } from '../utils/response';
@@ -377,7 +378,57 @@ export async function listCompanyProjects(req: Request, res: Response, next: Nex
   try {
     const company = await getCompanyForUser(req.user!.sub);
     const projects = await Project.find({ companyId: company._id }).sort({ createdAt: -1 });
-    ok(res, await serializeCompanyProjects(projects));
+    const demoRequests = await TalentRequest.find({
+      companyId: company._id,
+      $or: [{ source: 'Bridge book a demo' }, { projectType: 'Bridge demo' }],
+    }).sort({ createdAt: -1 }).lean();
+    const requestIds = demoRequests.map((request) => request._id);
+    const demoBookings = await DemoBooking.find({ talentRequestId: { $in: requestIds } }).sort({ startAt: -1 }).lean();
+    const bookingByRequestId = new Map(demoBookings.map((booking) => [String(booking.talentRequestId), booking]));
+    const demoProjects = demoRequests.map((request) => {
+      const booking = bookingByRequestId.get(String(request._id));
+      return {
+      _id: request._id,
+      companyId: company._id,
+      talentRequestId: request._id,
+      title: request.projectName || 'Bridge demo request',
+      description: request.projectDescription || 'A Bridge product walkthrough request.',
+      scope: request.requestedServices?.length ? request.requestedServices.join(', ') : 'Bridge product walkthrough',
+      budget: 0,
+      currency: 'USD',
+      paymentTerms: '',
+      startDate: booking?.startAt ?? request.createdAt,
+      targetEndDate: booking?.startAt ?? request.createdAt,
+      deliverables: ['Demo meeting', 'Product walkthrough'],
+      teamMembers: [],
+      teamAccess: [],
+      status: booking?.status === 'cancelled' ? 'cancelled' : 'draft',
+      contractActivity: [],
+      contractVersion: 0,
+      contractVersions: [],
+      contractSentAt: null,
+      clientAcceptedAt: null,
+      clientAcceptedBy: null,
+      contractorAcceptances: [],
+      paymentMode: null,
+      paymentReference: null,
+      paymentProofUrl: null,
+      paymentSubmittedAt: null,
+      paymentVerifiedAt: null,
+      completedAt: null,
+      deliveryCompletedAt: null,
+      createdByAdminEmail: 'prasanna@dechub.in',
+      createdAt: request.createdAt,
+      updatedAt: request.updatedAt,
+      demoMetadata: {
+        startAt: booking?.startAt ?? request.createdAt,
+        status: booking?.status ?? 'requested',
+        hostName: 'Prasanna',
+        hostEmail: 'prasanna@dechub.in',
+      },
+    };});
+    const serializedProjects = await serializeCompanyProjects(projects);
+    ok(res, [...demoProjects, ...serializedProjects]);
   } catch (error) { next(error); }
 }
 

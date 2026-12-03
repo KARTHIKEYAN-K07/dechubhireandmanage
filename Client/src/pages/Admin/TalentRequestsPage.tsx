@@ -1,7 +1,7 @@
 import useAdminUpdateAttention from '../../components/useAdminUpdateAttention';
 import MonthlyInvoices from './MonthlyInvoices';
 import AttentionDot from '../../components/AttentionDot';
-import {api,unwrapApiData} from '../../api/client';
+import {api,normalizeError,unwrapApiData} from '../../api/client';
 import EquipmentSection from '../../components/EquipmentSection';
 import { useEffect, useRef, useState } from 'react';
 import { listTalentRequests, unreadCount, type TalentRequestItem } from '../../api/admin.api';
@@ -23,7 +23,26 @@ export default function TalentRequestsPage({ onLogout, onOpenRequest }: TalentRe
   const [equipmentUnread,setEquipmentUnread]=useState(false);
   const invoiceUpdates=useAdminUpdateAttention();
   const [projectUnread,setProjectUnread]=useState<Record<string,number>>({});
+  const [calendarConnection,setCalendarConnection]=useState<{connected:boolean;email:string|null}|null>(null);
+  const [calendarConnecting,setCalendarConnecting]=useState(false);
+  const [calendarMessage,setCalendarMessage]=useState('');
   useEffect(()=>{let active=true;const load=()=>{if(document.hidden)return;void api.get('/admin/work-updates/projects').then(r=>{if(active)setProjectUnread(Object.fromEntries(r.data.data.map((p:{_id:string;unreadCount:number})=>[p._id,p.unreadCount])));}).catch(()=>{});};load();const timer=setInterval(load,15000);window.addEventListener('project-updates-read',load);return()=>{active=false;clearInterval(timer);window.removeEventListener('project-updates-read',load);};},[]);
+  useEffect(()=>{
+    let active=true;
+    const params=new URLSearchParams(window.location.search);
+    const calendarError=params.get('calendarError');
+    if(calendarError==='GOOGLE_AUTH_DENIED')setCalendarMessage('Google Calendar access was declined. Connect again and approve Calendar access.');
+    else if(calendarError==='INVALID_OAUTH_STATE')setCalendarMessage('The connection attempt expired. Select Connect Google Calendar to start again.');
+    else if(calendarError)setCalendarMessage('Google Calendar authorization did not finish. Check the OAuth setup and try again.');
+    if(params.has('calendarConnected')||params.has('calendarError')){
+      params.delete('calendarConnected');params.delete('calendarError');
+      window.history.replaceState({},'','/admin/talent-requests'+(params.size?'?'+params.toString():''));
+    }
+    void api.get('/admin/google-calendar/status').then(response=>{
+      if(active)setCalendarConnection(unwrapApiData<{connected:boolean;email:string|null}>(response.data));
+    }).catch(error=>{if(active&&!calendarError)setCalendarMessage(normalizeError(error).message);});
+    return()=>{active=false;};
+  },[]);
 
   const statusTone: Record<string, string> = {
     pending_review: 'new',
@@ -52,6 +71,19 @@ export default function TalentRequestsPage({ onLogout, onOpenRequest }: TalentRe
       }),
     ]);
     fetching.current=false;
+  }
+
+  async function connectGoogleCalendar(){
+    setCalendarConnecting(true);setCalendarMessage('');
+    try{
+      const response=await api.post('/admin/google-calendar/connect');
+      const result=unwrapApiData<{url:string}>(response.data);
+      if(!result?.url)throw new Error('The server did not return a Google authorization URL.');
+      window.location.assign(result.url);
+    }catch(error){
+      setCalendarMessage(error instanceof Error ? error.message : normalizeError(error).message);
+      setCalendarConnecting(false);
+    }
   }
 
   useEffect(() => {
@@ -95,9 +127,11 @@ export default function TalentRequestsPage({ onLogout, onOpenRequest }: TalentRe
             <span className="atr-badge-label">Unread queue</span>
             <strong>{badge}</strong>
           </div>
-          <button className="atr-logout" type="button" onClick={()=>{setShowInvoices(true);window.history.replaceState({},'','/admin/talent-requests?invoices=all');}}>Invoices{invoiceUpdates.length>0&&<AttentionDot label="Unread invoice updates"/>}</button><button className="atr-logout" type="button" onClick={()=>{setShowEquipment(true);window.history.replaceState({},'','/admin/talent-requests?equipment=all');}}>Equipment{equipmentUnread&&<AttentionDot label="New equipment request or client decision"/>}</button><button className="atr-logout" onClick={onLogout}>Logout</button>
+          <button className="atr-logout" type="button" onClick={()=>void connectGoogleCalendar()} disabled={calendarConnecting}>{calendarConnecting?'Connecting…':calendarConnection?.connected?'Reconnect Google Calendar':'Connect Google Calendar'}</button><button className="atr-logout" type="button" onClick={()=>{setShowInvoices(true);window.history.replaceState({},'','/admin/talent-requests?invoices=all');}}>Invoices{invoiceUpdates.length>0&&<AttentionDot label="Unread invoice updates"/>}</button><button className="atr-logout" type="button" onClick={()=>{setShowEquipment(true);window.history.replaceState({},'','/admin/talent-requests?equipment=all');}}>Equipment{equipmentUnread&&<AttentionDot label="New equipment request or client decision"/>}</button><button className="atr-logout" onClick={onLogout}>Logout</button>
         </div>
       </header>
+      {calendarMessage&&<p className="atr-main" role="status">{calendarMessage}</p>}
+      {calendarConnection?.connected&&<p className="atr-main" role="status"><strong>Connected</strong> · {calendarConnection.email}</p>}
       <section className="atr-stats" aria-label="Summary">
         <article className="atr-stat-card">
           <span>Total requests</span>

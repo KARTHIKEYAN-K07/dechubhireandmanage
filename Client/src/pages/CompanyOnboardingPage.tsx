@@ -1,4 +1,5 @@
 import BridgeLogo from '../components/common/BridgeLogo';
+import AppLoader from '../components/common/AppLoader';
 import { useEffect, useMemo, useState } from 'react';
 import { register, redirectToGoogle } from '../api/auth.api';
 import {
@@ -519,13 +520,7 @@ export default function CompanyOnboardingPage({
           ) : null}
 
           {booting ? (
-            <section className="card screen active">
-              <div className="card-icon bg-blue">⏳</div>
-              <h2 className="card-title">Loading your setup</h2>
-              <p className="card-sub">
-                Restoring your company onboarding progress so you can continue from the right step.
-              </p>
-            </section>
+            <AppLoader label="Restoring your company onboarding progress" variant="inline" />
           ) : stepContent}
         </main>
       </div>

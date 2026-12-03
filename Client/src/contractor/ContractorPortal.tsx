@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AppLoader from '../components/common/AppLoader';
 import './contractor.css';
 import type { ContractorOnboardingData, ContractorTokenInfo } from './types/contractor.types';
 import { INITIAL_ONBOARDING } from './types/contractor.types';
@@ -87,12 +88,7 @@ function LeftPanel({ info, step }: { info: ContractorTokenInfo; step: number }) 
 // ─── Loading / error screens ──────────────────────────────────────────────────
 
 function FullPageLoader() {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#f8fafc', flexDirection: 'column', gap: 16 }}>
-      <div className="cp-spinner dark" style={{ width: 28, height: 28, borderWidth: 3 }} />
-      <p style={{ color: '#94a3b8', fontSize: 14 }}>Verifying your invite link…</p>
-    </div>
-  );
+  return <AppLoader label="Verifying your invite link" />;
 }
 
 function FullPageError({ message }: { message: string }) {

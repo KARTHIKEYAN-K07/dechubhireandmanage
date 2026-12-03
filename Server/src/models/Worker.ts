@@ -11,6 +11,7 @@ export type DechubService =
   | 'it_management';
 
 export interface IWorker extends Document {
+  talentProfileDetails?: import('../controllers/talentProfileDetails.controller').TalentProfileDetails;
   _id:              mongoose.Types.ObjectId;
   companyId:        mongoose.Types.ObjectId;
   firstName:        string;
@@ -145,6 +146,7 @@ const workerSchema = new Schema<IWorker>(
     adminProfileNotifiedAt: {type:Date,default:null},
     lastLoginAt:      { type: Date, default: null },
     contractorProfile:{ type: Schema.Types.Mixed, default: null },
+    talentProfileDetails: { type: Schema.Types.Mixed },
     kycData:          { type: Schema.Types.Mixed, default: null },
     paymentDetails:   { type: Schema.Types.Mixed, default: null },
   },

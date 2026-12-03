@@ -3,6 +3,7 @@ import { api, tokenStore, unwrapApiData, normalizeError } from '../../api/client
 import { getMyCompany, updateCompanyProfile, type MyCompanyData } from '../../api/company.api';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import { faqs } from '../components/DashboardHelp';
+import AppLoader from '../../components/common/AppLoader';
 import './settings.css';
 
 const companyFields = [
@@ -102,7 +103,7 @@ export default function SettingsPage() {
     <section className="db-card db-settings-card" id="company-profile" aria-labelledby="settings-company-title">
       <h2 id="settings-company-title">Company profile</h2><p>These details are shared with your company profile.</p>
       {profileError && <p className="db-settings-error" role="alert">{profileError}</p>}{profileMessage && <p className="db-settings-success" role="status">{profileMessage}</p>}
-      {loading ? <p>Loading company details...</p> : account && <>
+      {loading ? <AppLoader label="Loading company details" variant="inline" /> : account && <>
         <div className="db-settings-logo-row"><div className="db-settings-logo">{logoPreview || logoUrl ? <img src={logoPreview || resolveImageUrl(logoUrl)} alt="Company logo" /> : <span>{(company.companyName || 'Company').slice(0, 1).toUpperCase()}</span>}</div><div><label className="db-label" htmlFor="settings-logo">Company logo</label><input id="settings-logo" type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={event => { setLogo(event.target.files?.[0] || null); setProfileMessage(''); }} /><p>PNG, JPEG, or WebP. Maximum 2 MB.</p><button className="db-btn-secondary" type="button" disabled={!logo || uploading} onClick={() => void uploadLogo()}>{uploading ? 'Uploading...' : 'Upload logo'}</button></div></div>
         <form onSubmit={saveCompany}><div className="db-settings-grid">{companyFields.map(([key, label, type]) => <label key={key} className="db-form-group" htmlFor={'settings-' + key}><span className="db-label">{label}</span>{key==='itManagement'?<select className="db-input" id={'settings-'+key} value={company.itManagement||''} onChange={event=>setCompany(previous=>({...previous,itManagement:event.target.value}))}><option value="">Not specified</option><option value="Yes">Yes, we have IT management</option><option value="No">No, we do not have IT management</option></select>:<input className="db-input" id={'settings-' + key} type={type} maxLength={type === 'url' ? 1000 : 500} value={company[key] || ''} placeholder={'Enter your ' + label.toLowerCase()} onChange={event => setCompany(previous => ({ ...previous, [key]: event.target.value }))} />}</label>)}</div><div className="db-settings-actions"><button className="db-btn-primary" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save company details'}</button><a className="db-btn-secondary" href="/company/profile">Complete company profile</a></div></form>
       </>}

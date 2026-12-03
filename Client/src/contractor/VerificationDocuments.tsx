@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AppLoader from '../components/common/AppLoader';
 import {
   downloadVerificationDocument,
   getVerificationDocuments,
@@ -26,7 +27,6 @@ export default function VerificationDocuments() {
   const [removed, setRemoved] = useState<VerificationDocumentField[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -57,7 +57,6 @@ export default function VerificationDocuments() {
       setFiles({});
       setRemoved([]);
       setEditing(false);
-      setMessage('Your verification document changes were saved.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save your verification documents.');
     } finally {
@@ -72,17 +71,16 @@ export default function VerificationDocuments() {
           <h2 className="cd-profile-section-title" id="verification-documents-heading">Verification documents</h2>
           <p>Private documents used to verify your identity.</p>
         </div>
-        {details?.canEdit && !editing && <button type="button" className="cp-btn-secondary" onClick={() => { setEditing(true); setMessage(''); setError(''); }}>Edit documents</button>}
+        {details?.canEdit && !editing && <button type="button" className="cp-btn-secondary" onClick={() => { setEditing(true); setError(''); }}>Edit documents</button>}
       </div>
       {error && <p className="cd-profile-error" role="alert">{error}</p>}
-      {message && <p className="cd-profile-success" role="status">{message}</p>}
-      {!details && !error && <p role="status">Loading documents…</p>}
+      {!details && !error && <AppLoader label="Loading documents" variant="inline" />}
       {details && (
         <>
           <div className="cd-verification-meta">
             {details.idType && <p>Selected ID <strong>{idTypeLabels[details.idType] ?? details.idType.replace(/_/g, ' ')}</strong></p>}
             {details.documents.length === 0 && <p>No verification documents submitted yet.</p>}
-            {details.documents.length > 0 && <span className={`cd-verification-status cd-verification-status--${details.status}`}>{details.status === 'pending' ? 'Pending review' : details.status === 'approved' ? 'Approved' : 'Rejected'}</span>}
+            {details.documents.length > 0 && details.status !== 'pending' && <span className={`cd-verification-status cd-verification-status--${details.status}`}>{details.status === 'approved' ? 'Approved' : 'Rejected'}</span>}
           </div>
           <div className="cd-verification-list">
             {documentTypes.map(({ field, label }) => {

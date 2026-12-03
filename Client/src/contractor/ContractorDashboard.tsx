@@ -1,7 +1,8 @@
+import TalentProfileSections from './TalentProfileSections';
 import {observeVisibleUpdates,updateResource} from '../components/updateVisibility';
 import TalentHomeSections from './TalentHomeSections';
-import VerificationDocuments from './VerificationDocuments';
 import { talentDashboardLink } from './talentRoutes';
+import AppLoader from '../components/common/AppLoader';
 
 import AttentionDot from '../components/AttentionDot';
 import EquipmentSection from '../components/EquipmentSection';
@@ -13,7 +14,7 @@ import ContractorProfileReminder from './ContractorProfileReminder';
 import SignOutButton from '../components/common/SignOutButton';
 
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ContractorContract,
   ContractorInvoice,
@@ -32,8 +33,8 @@ import {
   getMyInvoices,
   markContractorNotificationRead,
 
-  updateContractorProfile,
-  uploadContractorProfileImage,
+  updateContractorSkills,
+  contractorApi,
 } from './api/contractor.api';
 import { imageBackground, resolveImageUrl } from '../utils/imageUrl';
 import ProjectTasksPage from './ProjectTasksPage';
@@ -110,45 +111,6 @@ function inferOnboardingStepFromProfile(profile: Partial<ContractorProfile>): nu
   }
 
   return 4;
-}
-
-function FileUploadControl({
-  value,
-  accept = 'image/*',
-  onFile,
-  buttonLabel = 'Choose file',
-  placeholder = 'No file chosen',
-}: {
-  value: string;
-  accept?: string;
-  onFile: (file: File) => void;
-  buttonLabel?: string;
-  placeholder?: string;
-}) {
-  const displayText = value
-    ? value.startsWith('http')
-        ? value.replace(/^https?:\/\/(www\.)?/, '')
-        : value
-    : placeholder;
-
-  return (
-    <label className="cp-file-picker">
-      <div className="cp-file-picker-main">
-        <input
-          type="file"
-          accept={accept}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            onFile(file);
-            event.currentTarget.value = '';
-          }}
-        />
-        <span className="cp-file-picker-button">{buttonLabel}</span>
-        <span className="cp-file-picker-filename">{displayText}</span>
-      </div>
-    </label>
-  );
 }
 
 function normalizeContractorProfile(profile: Partial<ContractorProfile>): ContractorProfile {
@@ -459,71 +421,12 @@ function ContractPage({ profile, readOnly }: { profile: ContractorProfile; readO
   );
 }
 
-function ProfilePage({
-  editRequested = false,
-  onEditStarted,
-  profile,
-  readOnly,
-  onSave,
-}: {
-  editRequested?: boolean;
-  onEditStarted?: () => void;
+function ProfilePage({ profile, readOnly, onSaveSkills, onSaveSection }: {
   profile: ContractorProfile;
   readOnly: boolean;
-  onSave: (payload: {
-    firstName: string;
-    lastName: string;
-    marketplaceTitle: string;
-    yearsOfExperience: number;
-    marketplaceBio: string;
-    marketplaceAvailability: ContractorProfile['marketplaceAvailability'];
-    marketplaceMonthlyRate?: number | null;
-    city: string;
-    country: string;
-    responseTimeHours: number;
-    skills: string[];
-    languages: string[];
-    profilePhotoUrl?: string;
-    bannerImageUrl?: string;
-    portfolioProjects: ContractorProfile['portfolioProjects'];
-    faqItems: ContractorProfile['faqItems'];
-  }) => Promise<void>;
+  onSaveSkills: (skills: string[]) => Promise<void>;
+  onSaveSection: (data: Partial<ContractorProfile>) => Promise<void>;
 }) {
-  const buildFormState = useCallback(() => ({
-    firstName: profile.firstName,
-    lastName: profile.lastName,
-    marketplaceTitle: profile.marketplaceTitle.trim().toLowerCase() === DEFAULT_MARKETPLACE_TITLE.toLowerCase() ? '' : profile.marketplaceTitle,
-    yearsOfExperience: profile.yearsOfExperience === null || profile.yearsOfExperience === undefined ? '' : String(profile.yearsOfExperience),
-    marketplaceBio: profile.marketplaceBio.trim() === PROFILE_SUMMARY_PLACEHOLDER ? '' : profile.marketplaceBio,
-    marketplaceAvailability: profile.marketplaceAvailability,
-    marketplaceMonthlyRate: profile.marketplaceMonthlyRate?.toString() ?? '',
-    city: profile.city,
-    country: profile.country,
-    responseTimeHours: String(profile.responseTimeHours ?? 2),
-    skillsInput: Array.isArray(profile.skills) ? profile.skills.join(', ') : '',
-    languagesInput: Array.isArray(profile.languages) ? profile.languages.join(', ') : '',
-    profilePhotoUrl: profile.profilePhotoUrl ?? '',
-    bannerImageUrl: profile.bannerImageUrl ?? '',
-    portfolioProjects: Array.isArray(profile.portfolioProjects) ? profile.portfolioProjects.map((project) => ({
-      title: project.title ?? '',
-      description: project.description ?? '',
-      imageUrl: project.imageUrl ?? '',
-      projectLink: project.projectLink ?? '',
-      tags: Array.isArray(project.tags) ? project.tags : [],
-    })) : [],
-    faqItems: Array.isArray(profile.faqItems) ? profile.faqItems.map((item) => ({ question: item.question ?? '', answer: item.answer ?? '' })) : [],
-  }), [profile]);
-
-  const [form, setForm] = useState(buildFormState);
-  const [isEditing, setIsEditing] = useState(editRequested);
-  useEffect(() => { if (editRequested && !readOnly) { setIsEditing(true); onEditStarted?.(); } }, [editRequested, readOnly, onEditStarted]);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const [profilePhotoPreview, setProfilePhotoPreview] = useState('');
-  const [bannerImagePreview, setBannerImagePreview] = useState('');
-  const [projectImagePreviews, setProjectImagePreviews] = useState<Record<number, string>>({});
-
   const fullName = `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim() || 'Not added yet';
   const domainValue =
     profile.marketplaceTitle?.trim() && profile.marketplaceTitle.trim() !== DEFAULT_MARKETPLACE_TITLE
@@ -546,8 +449,6 @@ function ProfilePage({
     profile.marketplaceBio?.trim() && !DEFAULT_MARKETPLACE_SUMMARIES.has(profile.marketplaceBio.trim())
       ? profile.marketplaceBio.trim()
       : 'No profile summary added yet.';
-  const skillsValue = Array.isArray(profile.skills) && profile.skills.length ? profile.skills.join(', ') : 'No skills added yet';
-  const languagesValue = Array.isArray(profile.languages) && profile.languages.length ? profile.languages.join(', ') : 'Not added yet';
   const hasRateBadge = (profile.marketplaceMonthlyRate ?? profile.marketplaceRate) > 0;
   const heroSkills = Array.isArray(profile.skills) ? profile.skills.slice(0, 2) : [];
   const extraSkillCount = Math.max(Array.isArray(profile.skills) ? profile.skills.length - heroSkills.length : 0, 0);
@@ -558,160 +459,24 @@ function ProfilePage({
     extraSkillCount > 0 ? `+${extraSkillCount} more` : null,
   ].filter(Boolean).join('  •  ');
 
-  useEffect(() => {
-    setForm(buildFormState());
-    setProfilePhotoPreview('');
-    setBannerImagePreview('');
-    setProjectImagePreviews({});
-  }, [buildFormState]);
-
-  useEffect(() => {
-    return () => {
-      if (profilePhotoPreview.startsWith('blob:')) {
-        URL.revokeObjectURL(profilePhotoPreview);
-      }
-    };
-  }, [profilePhotoPreview]);
-
-  useEffect(() => {
-    return () => {
-      if (bannerImagePreview.startsWith('blob:')) {
-        URL.revokeObjectURL(bannerImagePreview);
-      }
-    };
-  }, [bannerImagePreview]);
-
-  useEffect(() => {
-    return () => {
-      Object.values(projectImagePreviews).forEach((previewUrl) => {
-        if (previewUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(previewUrl);
-        }
-      });
-    };
-  }, [projectImagePreviews]);
-
-  useEffect(() => {
-    if (!message) return;
-
-    const timeoutId = window.setTimeout(() => {
-      setMessage('');
-    }, 5_000);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [message]);
-
-  const handleSave = async () => {
-    const marketplaceTitle = form.marketplaceTitle.trim();
-    if (!marketplaceTitle || marketplaceTitle.toLowerCase() === DEFAULT_MARKETPLACE_TITLE.toLowerCase()) {
-      setError('Enter a professional title, such as Frontend Developer.');
-      document.getElementById('profile-professional-title')?.focus();
-      return;
-    }
-    const yearsOfExperience = Number(form.yearsOfExperience);
-    if (
-      form.yearsOfExperience.trim() === ''
-      || !Number.isInteger(yearsOfExperience)
-      || yearsOfExperience < 0
-      || yearsOfExperience > 50
-    ) {
-      setError('Please enter your years of experience as a whole number between 0 and 50.');
-      return;
-    }
-
-    const skills = Array.from(
-      new Set(
-        form.skillsInput
-          .split(',')
-          .map((skill) => skill.trim())
-          .filter(Boolean),
-      ),
-    );
-    const languages = Array.from(
-      new Set(
-        form.languagesInput
-          .split(',')
-          .map((language) => language.trim())
-          .filter(Boolean),
-      ),
-    );
-    const portfolioProjects = Array.isArray(form.portfolioProjects)
-      ? form.portfolioProjects
-          .map((project) => ({
-            title: project.title.trim(),
-            description: project.description.trim(),
-            imageUrl: project.imageUrl.trim(),
-            projectLink: project.projectLink.trim(),
-            tags: Array.from(new Set((Array.isArray(project.tags) ? project.tags : []).map((tag) => tag.trim()).filter(Boolean))),
-          }))
-          .filter((project) => project.title && project.description && project.imageUrl)
-      : [];
-    const faqItems = Array.isArray(form.faqItems)
-      ? form.faqItems
-          .map((item) => ({ question: item.question.trim(), answer: item.answer.trim() }))
-          .filter((item) => item.question && item.answer)
-      : [];
-    setSaving(true);
-    setMessage('');
-    setError('');
-    try {
-      await onSave({
-        firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
-        marketplaceTitle,
-        yearsOfExperience,
-        marketplaceBio: form.marketplaceBio.trim(),
-        marketplaceAvailability: form.marketplaceAvailability,
-        marketplaceMonthlyRate: form.marketplaceMonthlyRate === '' ? null : Number(form.marketplaceMonthlyRate),
-        city: form.city.trim(),
-        country: form.country.trim(),
-        responseTimeHours: Number(form.responseTimeHours) || 2,
-        skills,
-        languages,
-        profilePhotoUrl: form.profilePhotoUrl?.trim() || '',
-        bannerImageUrl: form.bannerImageUrl?.trim() || '',
-        portfolioProjects,
-        faqItems,
-      });
-      setMessage('Marketplace profile updated successfully.');
-      setIsEditing(false);
-    } catch (err) {
-      setError((err as Error).message ?? 'Failed to save profile.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleStartEdit = () => {
-    setForm(buildFormState());
-    setError('');
-    setMessage('');
-    setIsEditing(true);
-  };
-
-  const handleCancelEdit = () => {
-    setForm(buildFormState());
-    setError('');
-    setIsEditing(false);
-  };
-
-  if (readOnly || !isEditing) {
     return (
       <div className="cd-page cd-profile-page">
         <div className="cd-page-title">My Profile</div>
         <div className="cd-page-sub">
           {readOnly
             ? 'Your contractor profile and account settings'
-            : 'Review the freelancer details that companies currently see in the marketplace.'}
+            : 'Manage your professional profile and documents.'}
         </div>
+        <ContractorProfileReminder profile={profile} readOnly={readOnly} onComplete={() => {
+          const missing = profile.marketplaceMissingFields?.[0];
+          const section = missing === 'At least one skill' ? 'skills'
+            : missing === 'City' || missing === 'Country' ? 'personal'
+            : missing === 'Rate greater than zero' ? 'marketplace-rate' : 'overview';
+          const card = document.getElementById('talent-profile-' + section);
+          card?.scrollIntoView({ block: 'start' });
+          card?.querySelector<HTMLButtonElement>('header button')?.click();
+        }} />
         <div className="cd-profile-shell">
-          {message && !readOnly && (
-            <div className="cd-profile-success">
-              {message}
-            </div>
-          )}
 
           {profile.bannerImageUrl ? (
             <div
@@ -746,542 +511,19 @@ function ProfilePage({
                 <div className="cd-profile-avatar-fallback">{initials}</div>
               )}
             </div>
-
-            {!readOnly && (
-              <button
-                type="button"
-                className="cd-profile-edit-btn"
-                onClick={handleStartEdit}
-              >
-                Update profile
-              </button>
-            )}
           </div>
 
-          <div className="cd-profile-grid">
-            <div className="cd-profile-info-card">
-              <div className="cd-profile-section-title">Overview</div>
-              <div className="cd-profile-info-list">
-                <DetailRow label="Full name" value={fullName} />
-                <DetailRow label="Email" value={profile.email?.trim() || 'Not added yet'} />
-                <DetailRow label="Contact number" value={profile.phone?.trim() || 'Not added yet'} />
-                <DetailRow label="Professional domain" value={domainValue} />
-                <DetailRow label="Location" value={locationValue} />
-              </div>
-            </div>
-
-            <div className="cd-profile-info-card">
-              <div className="cd-profile-section-title">Hiring Snapshot</div>
-              <div className="cd-profile-metrics">
-                <div className="cd-profile-metric">
-                  <span className="cd-profile-metric-label">Availability</span>
-                  <strong>{profile.marketplaceAvailabilityLabel || 'Not added yet'}</strong>
-                </div>
-                <div className="cd-profile-metric">
-                  <span className="cd-profile-metric-label">Expected rate</span>
-                  <strong>{rateValue}</strong>
-                </div>
-                <div className="cd-profile-metric">
-                  <span className="cd-profile-metric-label">Skills</span>
-                  <strong>{Array.isArray(profile.skills) && profile.skills.length ? `${profile.skills.length} added` : 'Not added yet'}</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="cd-profile-summary-card">
-            <div className="cd-profile-section-title">Profile summary</div>
-            <p>{summaryValue}</p>
-          </div>
-
-          <div className="cd-profile-info-card">
-              <div className="cd-profile-section-title">Client signals</div>
-              <div className="cd-profile-info-list">
-                <DetailRow label="Response time" value={`${profile.responseTimeHours} hours`} />
-                <DetailRow label="Languages" value={languagesValue} />
-                <DetailRow
-                  label="Portfolio projects"
-                  value={Array.isArray(profile.portfolioProjects) && profile.portfolioProjects.length ? `${profile.portfolioProjects.length} added` : 'Not added yet'}
-                />
-                <DetailRow
-                  label="FAQ entries"
-                  value={Array.isArray(profile.faqItems) && profile.faqItems.length ? `${profile.faqItems.length} added` : 'Not added yet'}
-                />
-              </div>
-          </div>
-
-          {!readOnly && <VerificationDocuments />}
-
-          <div className="cd-profile-summary-card">
-            <div className="cd-profile-section-title">Skills visible to companies</div>
-            <div className="cd-profile-skill-cloud">
-              {Array.isArray(profile.skills) && profile.skills.length ? profile.skills.map((skill) => (
-                <span key={skill} className="cd-profile-skill-pill">{skill}</span>
-              )) : (
-                <span className="cd-profile-empty-note">{skillsValue}</span>
-              )}
-            </div>
-          </div>
-
-          <div className="cd-profile-summary-card">
-            <div className="cd-profile-section-title">Portfolio preview</div>
-            {Array.isArray(profile.portfolioProjects) && profile.portfolioProjects.length ? (
-              <div className="cd-profile-portfolio">
-                {profile.portfolioProjects.slice(0, 3).map((project) => (
-                  <div className="cd-portfolio-item" key={`${project.title}-${project.imageUrl}`}>
-                    <img src={resolveImageUrl(project.imageUrl)} alt={project.title} />
-                    <div>
-                      <h3>{project.title}</h3>
-                      <p>{project.description}</p>
-                      {project.projectLink ? (
-                        <a href={project.projectLink} rel="noreferrer noopener" target="_blank">
-                          View hosted project
-                        </a>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <span className="cd-profile-empty-note">No portfolio projects added yet.</span>
-            )}
-          </div>
+          <TalentProfileSections
+            profile={profile}
+            readOnly={Boolean(readOnly)}
+            onSaveSection={onSaveSection}
+            onSaveSkills={onSaveSkills}
+            summary={summaryValue}
+            rate={rateValue}
+          />
         </div>
       </div>
     );
-  }
-
-  return (
-    <div className="cd-page cd-profile-page">
-      <div className="cd-page-title">My Profile</div>
-      <div className="cd-page-sub">Update the freelancer details that companies see in the marketplace.</div>
-
-      <VerificationDocuments />
-      <div className="cd-profile-editor">
-        <div className="cd-profile-editor-head">
-          <div>
-            <div className="cd-profile-section-title">Edit your public profile</div>
-            <div className="cd-page-sub" style={{ marginBottom: 0 }}>
-              These details appear on your marketplace card and help companies understand your fit faster.
-            </div>
-          </div>
-          <div className="cd-profile-editor-tag">Visible to companies</div>
-        </div>
-
-        {error && <div className="cd-profile-error" role="alert">{error}</div>}
-
-        <div className="cd-profile-form-grid cd-profile-form-grid--two">
-          <div className="cp-field">
-            <label className="cp-label">First name *</label>
-            <input className="cp-input" value={form.firstName} onChange={(e) => setForm((prev) => ({ ...prev, firstName: e.target.value }))} />
-          </div>
-          <div className="cp-field">
-            <label className="cp-label">Last name *</label>
-            <input className="cp-input" value={form.lastName} onChange={(e) => setForm((prev) => ({ ...prev, lastName: e.target.value }))} />
-          </div>
-        </div>
-
-        <div className="cd-profile-form-grid cd-profile-form-grid--two">
-          <div className="cp-field">
-            <label className="cp-label" htmlFor="profile-professional-title">Professional title *</label>
-            <input id="profile-professional-title" className="cp-input" required placeholder="e.g. Frontend Developer" value={form.marketplaceTitle} onChange={(e) => setForm((prev) => ({ ...prev, marketplaceTitle: e.target.value }))} />
-          </div>
-          <div className="cp-field">
-            <label className="cp-label">Years of experience *</label>
-            <input
-              className="cp-input"
-              type="number"
-              min="0"
-              max="50"
-              step="1"
-              inputMode="numeric"
-              value={form.yearsOfExperience}
-              onChange={(e) => setForm((prev) => ({ ...prev, yearsOfExperience: e.target.value }))}
-            />
-            {!form.yearsOfExperience && <small style={{ color: '#64748b' }}>Please add your years of experience.</small>}
-          </div>
-        </div>
-
-        <div className="cp-profile-upload-grid">
-          <div className="cp-field">
-            <label className="cp-label">Profile photo</label>
-            <div className="cp-profile-upload-row">
-              <FileUploadControl
-                value={form.profilePhotoUrl}
-                buttonLabel="Upload photo"
-                placeholder="No photo selected"
-                onFile={async (file) => {
-                  const previewUrl = URL.createObjectURL(file);
-                  setProfilePhotoPreview((previousUrl) => {
-                    if (previousUrl.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
-                    return previewUrl;
-                  });
-                  try {
-                    const imageUrl = await uploadContractorProfileImage(file);
-                    setForm((prev) => ({ ...prev, profilePhotoUrl: imageUrl }));
-                  } catch {
-                    setError('Unable to upload selected profile photo.');
-                  }
-                }}
-              />
-              <div className="cp-profile-image-preview">
-                {profilePhotoPreview || resolveImageUrl(form.profilePhotoUrl) ? (
-                  <img src={profilePhotoPreview || resolveImageUrl(form.profilePhotoUrl)} alt="Profile preview" />
-                ) : (
-                  'Preview'
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="cp-field">
-            <label className="cp-label">Marketplace banner</label>
-            <div className="cp-profile-upload-row cp-profile-upload-row--banner">
-              <FileUploadControl
-                value={form.bannerImageUrl}
-                buttonLabel="Upload banner"
-                placeholder="No banner selected"
-                onFile={async (file) => {
-                  const previewUrl = URL.createObjectURL(file);
-                  setBannerImagePreview((previousUrl) => {
-                    if (previousUrl.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
-                    return previewUrl;
-                  });
-                  try {
-                    const imageUrl = await uploadContractorProfileImage(file);
-                    setForm((prev) => ({ ...prev, bannerImageUrl: imageUrl }));
-                  } catch {
-                    setError('Unable to upload selected banner image.');
-                  }
-                }}
-              />
-              <div className="cp-profile-image-preview">
-                {bannerImagePreview || resolveImageUrl(form.bannerImageUrl) ? (
-                  <img src={bannerImagePreview || resolveImageUrl(form.bannerImageUrl)} alt="Banner preview" />
-                ) : (
-                  'Preview'
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="cd-profile-form-grid cd-profile-form-grid--three">
-          <div className="cp-field">
-            <label className="cp-label">City *</label>
-            <input className="cp-input" value={form.city} onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))} />
-          </div>
-          <div className="cp-field">
-            <label className="cp-label">Country *</label>
-            <input className="cp-input" value={form.country} onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value }))} />
-          </div>
-          <div className="cp-field">
-            <label className="cp-label" htmlFor="profile-monthly-rate">Expected monthly rate ({profile.payCurrency})</label>
-            <input id="profile-monthly-rate" className="cp-input" type="number" min="0" step="0.01" value={form.marketplaceMonthlyRate} onChange={(e) => setForm((prev) => ({ ...prev, marketplaceMonthlyRate: e.target.value }))} />
-          </div>
-        </div>
-
-        <div className="cp-field">
-          <label className="cp-label">Availability *</label>
-          <select
-            className="cp-input"
-            value={form.marketplaceAvailability}
-            onChange={(e) => setForm((prev) => ({
-              ...prev,
-              marketplaceAvailability: e.target.value as ContractorProfile['marketplaceAvailability'],
-            }))}
-          >
-            {MARKETPLACE_AVAILABILITY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="cp-field">
-          <label className="cp-label" htmlFor="profile-summary">Profile summary *</label>
-          <textarea
-            id="profile-summary"
-            className="cp-textarea"
-            style={{ height: 120 }}
-            placeholder={PROFILE_SUMMARY_PLACEHOLDER}
-            required
-            value={form.marketplaceBio}
-            onChange={(e) => setForm((prev) => ({ ...prev, marketplaceBio: e.target.value }))}
-          />
-        </div>
-
-        <div className="cp-field" style={{ marginBottom: 10 }}>
-          <label className="cp-label">Skills shown in marketplace</label>
-          <textarea
-            className="cp-textarea"
-            style={{ height: 88 }}
-            value={form.skillsInput}
-            onChange={(e) => setForm((prev) => ({ ...prev, skillsInput: e.target.value }))}
-            placeholder="React, TypeScript, Node.js"
-          />
-          <div className="cd-profile-form-hint">
-            Separate skills with commas. These will appear on your marketplace card.
-          </div>
-        </div>
-
-        <div className="cd-profile-form-grid cd-profile-form-grid--two">
-          <div className="cp-field">
-            <label className="cp-label">Average response time (hours) *</label>
-            <input className="cp-input" type="number" min="1" value={form.responseTimeHours} onChange={(e) => setForm((prev) => ({ ...prev, responseTimeHours: e.target.value }))} />
-          </div>
-          <div className="cp-field">
-            <label className="cp-label">Languages</label>
-            <input className="cp-input" value={form.languagesInput} onChange={(e) => setForm((prev) => ({ ...prev, languagesInput: e.target.value }))} placeholder="English, Hindi" />
-          </div>
-        </div>
-
-        <div className="cp-field">
-          <label className="cp-label">Portfolio projects</label>
-          {form.portfolioProjects.length === 0 ? (
-            <div style={{ marginBottom: 12, color: '#64748b', fontSize: 13 }}>
-              Add a portfolio project below to show your previous work.
-            </div>
-          ) : null}
-          <div style={{ display: 'grid', gap: 18 }}>
-            {form.portfolioProjects.map((project, projectIndex) => (
-              <div key={projectIndex} className="cd-profile-form-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', marginBottom: 12 }}>
-                  <div style={{ fontWeight: 700, color: '#0f172a' }}>Project {projectIndex + 1}</div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProjectImagePreviews((previousPreviews) => {
-                        const previousUrl = previousPreviews[projectIndex];
-                        if (previousUrl?.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
-
-                        return Object.fromEntries(
-                          Object.entries(previousPreviews)
-                            .filter(([index]) => Number(index) !== projectIndex)
-                            .map(([index, previewUrl]) => {
-                              const numericIndex = Number(index);
-                              return [numericIndex > projectIndex ? numericIndex - 1 : numericIndex, previewUrl];
-                            }),
-                        );
-                      });
-                      setForm((prev) => ({
-                        ...prev,
-                        portfolioProjects: prev.portfolioProjects.filter((_, index) => index !== projectIndex),
-                      }));
-                    }}
-                    style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer', fontWeight: 700 }}
-                  >
-                    Remove
-                  </button>
-                </div>
-
-                <div className="cp-field">
-                  <label className="cp-label">Project title</label>
-                  <input
-                    className="cp-input"
-                    value={project.title}
-                    onChange={(e) => setForm((prev) => ({
-                      ...prev,
-                      portfolioProjects: prev.portfolioProjects.map((item, index) => index === projectIndex ? { ...item, title: e.target.value } : item),
-                    }))}
-                  />
-                </div>
-
-                <div className="cp-field">
-                  <label className="cp-label">Project description</label>
-                  <textarea
-                    className="cp-textarea"
-                    style={{ height: 100 }}
-                    value={project.description}
-                    onChange={(e) => setForm((prev) => ({
-                      ...prev,
-                      portfolioProjects: prev.portfolioProjects.map((item, index) => index === projectIndex ? { ...item, description: e.target.value } : item),
-                    }))}
-                  />
-                </div>
-
-                <div className="cp-field">
-                  <label className="cp-label">Project image</label>
-                  <div className="cp-project-image-row">
-                    <FileUploadControl
-                      value={project.imageUrl}
-                      buttonLabel="Upload image"
-                      placeholder="No image selected"
-                      onFile={async (file) => {
-                        const previewUrl = URL.createObjectURL(file);
-                        setProjectImagePreviews((previousPreviews) => {
-                          const previousUrl = previousPreviews[projectIndex];
-                          if (previousUrl?.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
-                          return { ...previousPreviews, [projectIndex]: previewUrl };
-                        });
-                        try {
-                          const imageUrl = await uploadContractorProfileImage(file);
-                          setForm((prev) => ({
-                            ...prev,
-                            portfolioProjects: prev.portfolioProjects.map((item, index) => index === projectIndex ? { ...item, imageUrl } : item),
-                          }));
-                        } catch {
-                          setError('Unable to upload selected project image.');
-                        }
-                      }}
-                    />
-                    <div className="cp-project-image-preview">
-                      {projectImagePreviews[projectIndex] || resolveImageUrl(project.imageUrl) ? (
-                        <img src={projectImagePreviews[projectIndex] || resolveImageUrl(project.imageUrl)} alt="Project preview" />
-                      ) : (
-                        <span>No preview</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="cp-field">
-                  <label className="cp-label">Project link</label>
-                  <input
-                    className="cp-input"
-                    type="url"
-                    value={project.projectLink}
-                    onChange={(e) => setForm((prev) => ({
-                      ...prev,
-                      portfolioProjects: prev.portfolioProjects.map((item, index) => index === projectIndex ? { ...item, projectLink: e.target.value } : item),
-                    }))}
-                    placeholder="https://your-project-host.com"
-                  />
-                </div>
-
-                <div className="cp-field">
-                  <label className="cp-label">Tags</label>
-                  <input
-                    className="cp-input"
-                    value={project.tags.join(', ')}
-                    onChange={(e) => setForm((prev) => ({
-                      ...prev,
-                      portfolioProjects: prev.portfolioProjects.map((item, index) => index === projectIndex ? { ...item, tags: e.target.value.split(',').map((tag) => tag.trim()).filter(Boolean) } : item),
-                    }))}
-                    placeholder="React, Node.js, UX"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setForm((prev) => ({
-              ...prev,
-              portfolioProjects: [
-                ...prev.portfolioProjects,
-                { title: '', description: '', imageUrl: '', projectLink: '', tags: [] },
-              ],
-            }))}
-            style={{ marginTop: 12, width: 'auto', minWidth: 150, padding: '0 18px', height: 42, borderRadius: 12, border: '1px solid #d7dfeb', background: '#fff', color: '#111827', cursor: 'pointer', fontWeight: 700 }}
-          >
-            Add portfolio project
-          </button>
-          <div className="cd-profile-form-hint">
-            Add a title, description, an uploaded image, a hosted project link, and tags for each portfolio project.
-          </div>
-        </div>
-
-        <div className="cp-field" style={{ marginBottom: 10 }}>
-          <label className="cp-label">FAQ</label>
-          {form.faqItems.length === 0 ? (
-            <div style={{ marginBottom: 12, color: '#64748b', fontSize: 13 }}>
-              Add FAQ entries one at a time below.
-            </div>
-          ) : null}
-          <div style={{ display: 'grid', gap: 16 }}>
-            {form.faqItems.map((item, faqIndex) => (
-              <div key={faqIndex} className="cd-profile-form-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                  <div style={{ fontWeight: 700, color: '#0f172a' }}>FAQ {faqIndex + 1}</div>
-                  <button
-                    type="button"
-                    onClick={() => setForm((prev) => ({
-                      ...prev,
-                      faqItems: prev.faqItems.filter((_, index) => index !== faqIndex),
-                    }))}
-                    style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer', fontWeight: 700 }}
-                  >
-                    Remove
-                  </button>
-                </div>
-                <div className="cp-field">
-                  <label className="cp-label">Question</label>
-                  <input
-                    className="cp-input"
-                    value={item.question}
-                    onChange={(e) => setForm((prev) => ({
-                      ...prev,
-                      faqItems: prev.faqItems.map((faqItem, index) => index === faqIndex ? { ...faqItem, question: e.target.value } : faqItem),
-                    }))}
-                    placeholder="What do companies need to know?"
-                  />
-                </div>
-                <div className="cp-field">
-                  <label className="cp-label">Answer</label>
-                  <textarea
-                    className="cp-textarea"
-                    style={{ minHeight: 90 }}
-                    value={item.answer}
-                    onChange={(e) => setForm((prev) => ({
-                      ...prev,
-                      faqItems: prev.faqItems.map((faqItem, index) => index === faqIndex ? { ...faqItem, answer: e.target.value } : faqItem),
-                    }))}
-                    placeholder="Provide a concise, helpful answer."
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setForm((prev) => ({
-              ...prev,
-              faqItems: [...prev.faqItems, { question: '', answer: '' }],
-            }))}
-            style={{ marginTop: 12, width: 'auto', minWidth: 150, padding: '0 18px', height: 42, borderRadius: 12, border: '1px solid #d7dfeb', background: '#fff', color: '#111827', cursor: 'pointer', fontWeight: 700 }}
-          >
-            Add FAQ item
-          </button>
-          <div className="cd-profile-form-hint">
-            Add one FAQ item per block above. Each entry appears separately on your marketplace profile.
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            style={{
-              width: 'auto',
-              minWidth: 130,
-              padding: '0 24px',
-              height: 46,
-              borderRadius: 12,
-              border: '1px solid #d7dfeb',
-              background: '#fff',
-              color: '#475569',
-              fontSize: 14,
-              fontWeight: 700,
-              cursor: saving ? 'not-allowed' : 'pointer',
-              opacity: saving ? 0.7 : 1,
-            }}
-            onClick={handleCancelEdit}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="cp-btn-primary"
-            style={{ width: 'auto', minWidth: 150, padding: '0 24px' }}
-            onClick={handleSave}
-            disabled={saving}
-          >
-            {saving ? 'Saving...' : 'Save profile'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 export default function ContractorDashboard({
@@ -1296,7 +538,6 @@ export default function ContractorDashboard({
   const [notifications, setNotifications] = useState<ContractorNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [profileEditRequested, setProfileEditRequested] = useState(false);
   const [bannerMessage, setBannerMessage] = useState(flashMessage);
   const isPreviewMode = Boolean(previewProfile);
 
@@ -1380,10 +621,6 @@ export default function ContractorDashboard({
           return;
         }
 
-        if (!profileResult.value.kycDocumentsSubmitted) {
-          window.location.replace('/talent/signup?resume=1');
-          return;
-        }
         setProfile(normalizeContractorProfile(profileResult.value));
         setLoadError('');
 
@@ -1446,50 +683,12 @@ export default function ContractorDashboard({
     window.location.href = '/';
   };
 
-  const handleSaveProfile = async (payload: {
-    firstName: string;
-    lastName: string;
-    marketplaceTitle: string;
-    yearsOfExperience: number;
-    marketplaceBio: string;
-    marketplaceAvailability: ContractorProfile['marketplaceAvailability'];
-    marketplaceMonthlyRate?: number | null;
-    city: string;
-    country: string;
-    responseTimeHours: number;
-    skills: string[];
-    languages: string[];
-    profilePhotoUrl?: string;
-    bannerImageUrl?: string;
-    portfolioProjects: ContractorProfile['portfolioProjects'];
-    faqItems: ContractorProfile['faqItems'];
-  }) => {
-    if (isPreviewMode) {
-      setProfile((prev) => (prev ? {
-        ...prev,
-        ...payload,
-        profilePhotoUrl: payload.profilePhotoUrl ?? prev.profilePhotoUrl,
-        bannerImageUrl: payload.bannerImageUrl ?? prev.bannerImageUrl,
-        marketplaceAvailabilityLabel:
-          MARKETPLACE_AVAILABILITY_OPTIONS.find((option) => option.value === payload.marketplaceAvailability)?.label
-          ?? prev.marketplaceAvailabilityLabel,
-      } : prev));
-      return;
-    }
-
-    const savedProfile = await updateContractorProfile(payload);
-    setProfile(savedProfile);
+  const handleSaveProfileSection = async (payload: Partial<ContractorProfile>) => {
+    const { data } = await contractorApi.patch('/me/profile', payload);
+    setProfile(current => current ? normalizeContractorProfile({ ...current, ...data.data }) : current);
   };
-
   if (loading) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#f8fafc' }}>
-        <div style={{ textAlign: 'center' }}>
-          <div className="cp-spinner dark" style={{ width: 28, height: 28, borderWidth: 3, margin: '0 auto 16px' }} />
-          <p style={{ color: '#94a3b8', fontSize: 14 }}>Loading your dashboard...</p>
-        </div>
-      </div>
-    );
+    return <AppLoader label="Loading your dashboard" />;
   }
 
   if (!profile) {
@@ -1556,7 +755,7 @@ export default function ContractorDashboard({
       </header>
 
       {!isPreviewMode && <ContractorNotificationPopup notifications={notifications} account={profile.email} viewingNotifications={page === 'notifications'} onRead={id=>setNotifications(items=>items.map(item=>item._id===id?{...item,readAt:new Date().toISOString()}:item))} />}
-      {page === 'dashboard' && <ContractorProfileReminder profile={profile} readOnly={isPreviewMode} onComplete={() => { setProfileEditRequested(true); setPage('profile'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
+      {page === 'dashboard' && <ContractorProfileReminder profile={profile} readOnly={isPreviewMode} onComplete={() => { setPage('profile'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       {bannerMessage ? (
         <div style={{ margin: '18px 28px 0', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 12, padding: '14px 18px', fontSize: 14, fontWeight: 600 }}>
           {bannerMessage}
@@ -1584,9 +783,13 @@ export default function ContractorDashboard({
         <ProfilePage
           profile={profile}
           readOnly={isPreviewMode}
-          onSave={handleSaveProfile}
-          editRequested={profileEditRequested}
-          onEditStarted={() => setProfileEditRequested(false)}
+          onSaveSkills={async skills => {
+            const savedSkills = await updateContractorSkills(skills);
+            setProfile(current => current ? { ...current, skills: savedSkills } : current);
+            const refreshed = await getContractorProfile().catch(() => null);
+            if (refreshed) setProfile(normalizeContractorProfile(refreshed));
+          }}
+          onSaveSection={handleSaveProfileSection}
         />
       )}
 
