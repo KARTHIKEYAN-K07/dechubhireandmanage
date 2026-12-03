@@ -257,6 +257,8 @@ export async function selfSignupContractor(data: {
   lastName: string;
   email: string;
   phone: string;
+  city?: string;
+  country?: string;
   password: string;
 }): Promise<{ accessToken: string; refreshToken: string; firstName: string; lastName: string; email: string }> {
   try {

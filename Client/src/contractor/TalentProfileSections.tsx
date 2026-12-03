@@ -32,11 +32,6 @@ const sections: Section[] = [
     { key: 'location', label: 'Work arrangement', options: ['Remote', 'Hybrid', 'On-site'] },
     { key: 'employment', label: 'Employment type', options: ['Full-time', 'Part-time'] },
   ] },
-  { id: 'availability', title: 'Availability & rates', fields: [
-    { key: 'noticePeriod', label: 'Notice period' },
-    { key: 'workingHours', label: 'Working hours' }, { key: 'weeklyAvailability', label: 'Weekly availability' },
-    { key: 'currency', label: 'Preferred currency (3-letter code)', max: 3 },
-  ] },
   { id: 'social', title: 'Social profiles', fields: [
     { key: 'linkedin', label: 'LinkedIn', type: 'url' }, { key: 'github', label: 'GitHub', type: 'url' },
     { key: 'behance', label: 'Behance', type: 'url' }, { key: 'dribbble', label: 'Dribbble', type: 'url' },
@@ -47,7 +42,7 @@ const sections: Section[] = [
 
 function Card({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
   return <section className="talent-profile-card" id={`talent-profile-${id}`}>
-    <header><h2>{title}</h2>{action}</header>
+    <header><h2>{title}{!['experience', 'certifications', 'social', 'faq'].includes(id) && <span className="talent-profile-required" aria-label="Required for marketplace"> *</span>}</h2>{action}</header>
     {children}
   </section>;
 }
@@ -94,8 +89,8 @@ function DetailFields({ section, value, onSave, children }: {
     finally { setBusy(false); }
   }
 
-  const canClearField = (key: string) => ['preferences', 'availability', 'social'].includes(section.id)
-    || ['phone', 'profilePhotoUrl', 'bannerImageUrl', 'monthlyRate'].includes(key);
+  const canClearField = (key: string) => ['preferences', 'social'].includes(section.id)
+    || ['phone', 'profilePhotoUrl', 'bannerImageUrl'].includes(key);
 
   return <Card id={section.id} title={section.title} action={onSave && !draft && <button type="button" disabled={busy} onClick={() => {
     setError('');
@@ -133,7 +128,7 @@ function DetailFields({ section, value, onSave, children }: {
                 <option value="">Select</option>
                 {field.options.map(option => <option key={option}>{option}</option>)}
               </select> : field.type === 'textarea' ? <textarea id={inputId} rows={3} maxLength={field.max ?? 2000} value={row[field.key] ?? ''} onChange={event => update(event.target.value)} />
-                : <input id={inputId} type={field.type ?? 'text'} pattern={field.key === 'currency' ? '[A-Z]{3}' : field.key === 'graduationYear' ? '[0-9]{4}' : undefined} maxLength={field.max ?? (field.type === 'url' ? 500 : 200)} value={row[field.key] ?? ''} onChange={event => update(event.target.value)} />}
+                : <input id={inputId} type={field.key === 'projectLink' ? 'text' : field.type ?? 'text'} inputMode={field.key === 'projectLink' ? 'url' : undefined} pattern={field.key === 'currency' ? '[A-Z]{3}' : field.key === 'graduationYear' ? '[0-9]{4}' : undefined} maxLength={field.max ?? (field.type === 'url' ? 500 : 200)} value={row[field.key] ?? ''} onChange={event => update(event.target.value)} />}
               {canClear && row[field.key] && <DeleteEntry label={field.label} onDelete={() => update('')} />}
               </div>
             </div>;
@@ -209,8 +204,8 @@ function SkillsCard({ skills, onSave }: { skills: string[]; onSave?: (skills: st
   </Card>;
 }
 
-export default function TalentProfileSections({ profile, readOnly, onSaveSection, onSaveSkills, summary, rate }: {
-  profile: ContractorProfile; readOnly: boolean; onSaveSection: (data: Partial<ContractorProfile>) => Promise<void>; onSaveSkills: (skills: string[]) => Promise<void>; summary: string; rate: string;
+export default function TalentProfileSections({ profile, readOnly, onSaveSection, onSaveSkills, summary }: {
+  profile: ContractorProfile; readOnly: boolean; onSaveSection: (data: Partial<ContractorProfile>) => Promise<void>; onSaveSkills: (skills: string[]) => Promise<void>; summary: string;
 }) {
   const [details, setDetails] = useState<Details | null>(null);
   const [resumeName, setResumeName] = useState<string | null>(null);
@@ -313,14 +308,9 @@ export default function TalentProfileSections({ profile, readOnly, onSaveSection
   const nav = [
     ['overview', 'Overview'], ['personal', 'Personal details'], ['skills', 'Skills & expertise'],
     ...sections.slice(0, 4).map(section => [section.id, section.title]),
-    ['portfolio', 'Portfolio'], ...sections.slice(4).flatMap(section => section.id === 'availability' ? [[section.id, section.title], ['marketplace-rate', 'Marketplace rate']] : [[section.id, section.title]]),
+    ['portfolio', 'Portfolio'], ...sections.slice(4).map(section => [section.id, section.title]),
     ...(!readOnly ? [['verification', 'Verification'], ['documents', 'Documents']] : []), ['faq', 'FAQ'],
-    ['reviews', 'Reviews'],
   ];
-  const availabilityOptions = {
-    available_now: 'Available now', this_week: 'Available this week', two_weeks: 'Available in two weeks',
-    next_month: 'Available next month', not_available: 'Not available',
-  };
   const saveSection = readOnly ? undefined : onSaveSection;
   return <div className="talent-profile-layout">
     <nav aria-label="Profile sections">
@@ -369,29 +359,15 @@ export default function TalentProfileSections({ profile, readOnly, onSaveSection
         onSave={!readOnly && details ? value => save(section.id, value) : undefined} />)}
       <DetailFields section={{ id: 'portfolio', title: 'Portfolio', repeated: true, limit: 12, fields: [
         { key: 'title', label: 'Project title', max: 120 }, { key: 'description', label: 'Description', type: 'textarea', max: 400 },
-        { key: 'imageUrl', label: 'Project image', type: 'image' }, { key: 'projectLink', label: 'Live project link', type: 'url' },
-        { key: 'tags', label: 'Tags (comma-separated)' },
+        { key: 'imageUrl', label: 'Project image (optional)', type: 'image' }, { key: 'projectLink', label: 'Live project link', type: 'url' },
+        { key: 'tags', label: 'Tags (comma-separated, up to 40 characters each)' },
       ] }} value={profile.portfolioProjects?.map(project => ({ ...project, projectLink: project.projectLink ?? '', tags: project.tags.join(', ') }))}
         onSave={saveSection && (value => saveSection({ portfolioProjects: (value as Row[]).map(row => ({
-          title: row.title, description: row.description, imageUrl: row.imageUrl, projectLink: row.projectLink,
+          title: row.title, description: row.description, imageUrl: row.imageUrl, projectLink: row.projectLink.trim().replace(/^(?![a-z][a-z\d+.-]*:)(?=\S)/i, 'https://'),
           tags: row.tags.split(',').map(tag => tag.trim()).filter(Boolean),
         })) }))} />
-      {sections.slice(4).map(section => {
-        if (section.id !== 'availability') return <DetailFields key={section.id} section={section} value={details?.[section.id]}
-          onSave={!readOnly && details ? value => save(section.id, value) : undefined} />;
-        return <DetailFields key={section.id} section={section} value={details?.[section.id] ?? { currency: profile.payCurrency ?? '' }}
-          onSave={!readOnly && details ? value => save(section.id, value) : undefined} />;
-      })}
-      <DetailFields section={{ id: 'marketplace-rate', title: 'Marketplace rate', fields: [
-        { key: 'availability', label: 'Availability', options: Object.values(availabilityOptions) },
-        { key: 'monthlyRate', label: 'Expected monthly rate (' + profile.payCurrency + ')' },
-      ] }} value={{ availability: availabilityOptions[profile.marketplaceAvailability], monthlyRate: String(profile.marketplaceMonthlyRate ?? '') }}
-        onSave={saveSection && (value => {
-          const row = value as Row;
-          const availability = (Object.keys(availabilityOptions) as Array<keyof typeof availabilityOptions>)
-            .find(key => availabilityOptions[key] === row.availability);
-          return saveSection({ marketplaceAvailability: availability, marketplaceMonthlyRate: row.monthlyRate.trim() === '' ? null : Number(row.monthlyRate) });
-        })}><p>{rate}</p></DetailFields>
+      {sections.slice(4).map(section => <DetailFields key={section.id} section={section} value={details?.[section.id]}
+        onSave={!readOnly && details ? value => save(section.id, value) : undefined} />)}
       {!readOnly && <>
         <div id="talent-profile-verification" className="talent-profile-anchor"><VerificationDocuments /></div>
         <Card id="documents" title="Résumé">
@@ -421,7 +397,6 @@ export default function TalentProfileSections({ profile, readOnly, onSaveSection
       ] }} value={profile.faqItems?.map(({ question, answer }) => ({ question, answer }))} onSave={saveSection && (value => saveSection({
         faqItems: (value as Row[]).map(row => ({ question: row.question, answer: row.answer })),
       }))} />
-      <Card id="reviews" title="Reviews"><p className="talent-profile-muted">No reviews to display.</p></Card>
     </div>
   </div>;
 }

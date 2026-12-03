@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import './talent-marketplace.css';
-import { FALLBACK_MARKETPLACE_TALENT, getMarketplaceTalent, type MarketplaceTalentProfile } from '../api/marketplace.api';
+import { getMarketplaceTalent, type MarketplaceTalentProfile } from '../api/marketplace.api';
 import type { ApiError } from '../api/client';
 import { resolveImageUrl } from '../utils/imageUrl';
 import AppLoader from '../components/common/AppLoader';
@@ -16,13 +16,6 @@ interface TalentMarketplacePageProps {
   onLogin: () => void;
   embedded?: boolean;
 }
-
-const DEFAULT_MARKETPLACE_BLURBS = new Set([
-  'Tell companies about your strongest skills and the kind of freelance work you want.',
-  'Freelancer profile is being completed.',
-  'Experienced freelancer available for contract work.',
-  'Self-signup freelancer profile',
-]);
 
 function formatRate(rate: number, currency: string, period = 'hr'): string {
   if (!rate || rate <= 0) return 'Rate on request';
@@ -96,23 +89,6 @@ function MarketplaceAvatar({ imageUrl, name }: { imageUrl?: string; name: string
   return <img className="tmp-head-avatar" src={src} alt={name} onError={() => setImageFailed(true)} />;
 }
 
-function isCompletedMarketplaceProfile(profile: MarketplaceTalentProfile): boolean {
-  const normalizedRole = profile.role.trim().toLowerCase();
-  const normalizedBlurb = profile.blurb.trim();
-  const normalizedLocation = profile.location.trim().toLowerCase();
-
-  return Boolean(
-    normalizedRole
-    && normalizedRole !== 'freelancer'
-    && (profile.monthlyRate ?? profile.rate) > 0
-    && profile.skills.length > 0
-    && normalizedBlurb
-    && !DEFAULT_MARKETPLACE_BLURBS.has(normalizedBlurb)
-    && normalizedLocation
-    && normalizedLocation !== 'remote',
-  );
-}
-
 export default function TalentMarketplacePage({
   initialQuery,
   isAuthenticated,
@@ -129,18 +105,12 @@ export default function TalentMarketplacePage({
   useEffect(() => {
     getMarketplaceTalent()
       .then((profiles) => {
-        setTalentPool(profiles.filter((profile) => isCompletedMarketplaceProfile(profile)));
+        setTalentPool(profiles);
         setLoading(false);
       })
       .catch((err) => {
         const apiError = err as ApiError;
-        const fallbackProfiles = FALLBACK_MARKETPLACE_TALENT.filter((profile) => isCompletedMarketplaceProfile(profile));
-        if (fallbackProfiles.length > 0) {
-          setTalentPool(fallbackProfiles);
-          setError('');
-        } else {
-          setError(apiError.message ?? 'Failed to load marketplace talent.');
-        }
+        setError(apiError.message ?? 'Failed to load marketplace talent.');
         setLoading(false);
       });
   }, []);

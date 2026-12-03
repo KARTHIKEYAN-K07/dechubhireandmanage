@@ -423,7 +423,6 @@ export default function App() {
   const [page, setPage] = useState<AppPage>(initialRoute.page);
   const [authMode, setAuthMode] = useState<AuthMode>(initialRoute.mode);
   const [userName, setUserName] = useState<string>(() => getUserNameFromToken());
-  const [freelancerFirstName, setFreelancerFirstName] = useState('');
   const [reviewCompanyIdentity] = useState(() => new URLSearchParams(window.location.search).get('start') === 'identity');
   const [companyOnboardingStep, setCompanyOnboardingStep] = useState<Step>(() => new URLSearchParams(window.location.search).get('start') === 'identity' ? 2 : 1);
   const [companyOnboardingFromMarketplace, setCompanyOnboardingFromMarketplace] = useState(false);
@@ -1095,10 +1094,6 @@ if (page === 'book-demo')
     return (
       <FreelancerSignupPage
         onBack={() => setPage('freelancer-login')}
-        onComplete={(profile) => {
-          setFreelancerFirstName(profile.firstName);
-          setPage('freelancer-success');
-        }}
       />
     );
   }
@@ -1106,7 +1101,7 @@ if (page === 'book-demo')
   if (page === 'freelancer-success') {
     return (
       <FreelancerSignupSuccessPage
-        firstName={freelancerFirstName || 'there'}
+        firstName="there"
         onDashboard={() => {
           window.location.replace('/talent/dashboard');
         }}

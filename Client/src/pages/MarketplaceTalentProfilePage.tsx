@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import './marketplace-talent-profile.css';
 import {
   getMarketplaceTalentProfile,
+  getMarketplaceTalentResume,
   type MarketplaceCheckoutSelection,
   type MarketplaceFaqItem,
   type MarketplaceServicePackage,
@@ -123,6 +124,126 @@ function FaqList({ items }: { items: MarketplaceFaqItem[] }) {
   );
 }
 
+const socialLabels = {
+  linkedin: 'LinkedIn', github: 'GitHub', behance: 'Behance', dribbble: 'Dribbble',
+  website: 'Personal website', other: 'Other link',
+};
+
+function WebLink({ url, label }: { url?: string; label: string }) {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  return <a href={url} target="_blank" rel="noreferrer">{label}</a>;
+}
+
+function ClientTalentProfile({ profile }: { profile: MarketplaceTalentProfileDetail }) {
+  const [resumeUrl, setResumeUrl] = useState('');
+  const [resumeError, setResumeError] = useState('');
+  const [loadingResume, setLoadingResume] = useState(false);
+  useEffect(() => () => { if (resumeUrl) URL.revokeObjectURL(resumeUrl); }, [resumeUrl]);
+
+  async function openResume() {
+    if (resumeUrl) { setResumeUrl(''); return; }
+    setLoadingResume(true);
+    setResumeError('');
+    try {
+      const pdf = await getMarketplaceTalentResume(profile.workerId);
+      setResumeUrl(URL.createObjectURL(pdf));
+    } catch { setResumeError('Could not open this résumé. Please try again.'); }
+    finally { setLoadingResume(false); }
+  }
+
+  const socialLinks = Object.entries(socialLabels).flatMap(([key, label]) => {
+    const url = profile.social?.[key];
+    return url && /^https?:\/\//i.test(url) ? [{ url, label }] : [];
+  });
+
+  return <div className="mpp-client-profile">
+    <section className="mpp-hero-card">
+      <MarketplaceProfileBanner imageUrl={profile.bannerImageUrl} name={profile.name} />
+      <div className="mpp-hero-head">
+        <div className="mpp-avatar"><MarketplaceProfileAvatar imageUrl={profile.profilePhotoUrl} profile={profile} /></div>
+        <div><h1>{profile.name}</h1><p className="mpp-client-title">{profile.role}</p>
+          <p className="mpp-client-meta">{profile.location}{profile.yearsOfExperience != null && <> · {profile.yearsOfExperience} {profile.yearsOfExperience === 1 ? 'year' : 'years'} of experience</>}</p>
+        </div>
+      </div>
+    </section>
+
+    <section className="mpp-section-card"><h2>About</h2><p>{profile.blurb}</p></section>
+
+    <div className="mpp-client-grid">
+      <section className="mpp-section-card">
+        <h2>Personal details</h2>
+        <dl className="mpp-client-details">
+          <div><dt>Full name</dt><dd>{profile.name}</dd></div>
+          <div><dt>City</dt><dd>{profile.city || 'Not provided'}</dd></div>
+          <div><dt>Country</dt><dd>{profile.country || 'Not provided'}</dd></div>
+        </dl>
+      </section>
+      <section className="mpp-section-card">
+        <h2>Skills &amp; expertise</h2>
+        <div className="mpp-skill-cloud">{profile.skills.map(skill => <span key={skill}>{skill}</span>)}</div>
+      </section>
+    </div>
+
+    {!!profile.experience?.length && <section className="mpp-section-card">
+      <h2>Work experience</h2>
+      {profile.experience?.map((entry, index) => <article className="mpp-client-entry" key={index}>
+        <h3>{entry.designation}</h3><p className="mpp-client-meta">{[entry.company, entry.duration].filter(Boolean).join(' · ')}</p>
+        {entry.responsibilities && <p><strong>Responsibilities</strong><br />{entry.responsibilities}</p>}
+        {entry.achievements && <p><strong>Achievements</strong><br />{entry.achievements}</p>}
+      </article>)}
+    </section>}
+    <div className="mpp-client-grid">
+      <section className="mpp-section-card">
+        <h2>Education</h2>
+        {profile.education?.map((entry, index) => <article className="mpp-client-entry" key={index}>
+          <h3>{entry.degree}</h3><p>{[entry.institution, entry.specialization, entry.graduationYear].filter(Boolean).join(' · ')}</p>
+        </article>)}
+      </section>
+      <section className="mpp-section-card">
+        <h2>Languages</h2>
+        <dl className="mpp-client-details">{profile.languageDetails?.map((entry, index) =>
+          <div key={index}><dt>{entry.language}</dt><dd>{entry.proficiency}</dd></div>)}</dl>
+      </section>
+    </div>
+
+    {!!profile.certifications?.length && <section className="mpp-section-card">
+      <h2>Certifications</h2>
+      {profile.certifications.map((entry, index) => <article className="mpp-client-entry" key={index}>
+        <h3>{entry.name}</h3><p>{entry.issuer}{entry.expiryDate && <> · Expires {entry.expiryDate}</>}</p>
+        <WebLink url={entry.credentialLink} label="View credential" />
+      </article>)}
+    </section>}
+
+    <section className="mpp-section-card">
+      <h2>Projects</h2>
+      <div className="mpp-portfolio-list">{profile.portfolioProjects.map((project, index) => <article className="mpp-portfolio-card" key={index}>
+        <PortfolioImage imageUrl={project.imageUrl} title={project.title} />
+        <div><h3>{project.title}</h3><p>{project.description}</p><WebLink url={project.projectLink} label="View project" />
+          <div className="mpp-portfolio-tags">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+        </div>
+      </article>)}</div>
+    </section>
+
+    {!!socialLinks.length && <section className="mpp-section-card">
+      <h2>Social profiles</h2>
+      <div className="mpp-client-links">{socialLinks.map(link => <WebLink key={link.label} {...link} />)}</div>
+    </section>}
+
+    {profile.resumeName && <section className="mpp-section-card">
+      <h2>Résumé</h2>
+      <div className="mpp-client-links">
+        <span>{profile.resumeName}</span>
+        <button type="button" className="mpp-back" disabled={loadingResume} onClick={() => void openResume()}>
+          {loadingResume ? 'Loading…' : resumeUrl ? 'Close preview' : 'Preview résumé'}
+        </button>
+        {resumeUrl && <a href={resumeUrl} download={profile.resumeName}>Download PDF</a>}
+      </div>
+      {resumeError && <p role="alert">{resumeError}</p>}
+      {resumeUrl && <iframe title={profile.name + ' résumé'} src={resumeUrl} />}
+    </section>}
+  </div>;
+}
+
 export default function MarketplaceTalentProfilePage({
   workerId,
   isAuthenticated,
@@ -152,17 +273,21 @@ export default function MarketplaceTalentProfilePage({
     setLoading(true);
     setError('');
 
-    getMarketplaceTalentProfile(workerId)
+    let active = true;
+    getMarketplaceTalentProfile(workerId, embedded)
       .then((data) => {
+        if (!active) return;
         setProfile(data);
         setLoading(false);
       })
       .catch((err) => {
+        if (!active) return;
         const apiError = err as ApiError;
         setError(apiError.message ?? 'Failed to load contractor profile.');
         setLoading(false);
       });
-  }, [workerId]);
+    return () => { active = false; };
+  }, [workerId, embedded]);
 
   const compareRows = useMemo(() => {
     if (embedded || !profile?.servicePackages.length) return [];
@@ -259,7 +384,7 @@ export default function MarketplaceTalentProfilePage({
         {loading ? <AppLoader label="Loading contractor profile" variant="inline" /> : null}
         {!loading && error ? <div className="mpp-state-card mpp-state-card-error">{error}</div> : null}
 
-        {!loading && !error && profile ? (
+        {!loading && !error && profile ? (embedded ? <ClientTalentProfile key={profile.workerId} profile={profile} /> : (
           <div className="mpp-layout">
             <section className="mpp-main">
               <div className="mpp-hero-card">
@@ -447,7 +572,7 @@ export default function MarketplaceTalentProfilePage({
               </div>
             </aside>
           </div>
-        ) : null}
+        )) : null}
       </main>
     </div>
   );

@@ -335,3 +335,5 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.talent-profile-required { color: #a12626; }

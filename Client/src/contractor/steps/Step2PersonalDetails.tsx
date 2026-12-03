@@ -9,12 +9,14 @@ const COUNTRIES = [
   'South Africa', 'Sweden', 'Norway', 'Denmark', 'Poland', 'Ukraine',
 ];
 
+
 interface Props {
   data:     ContractorOnboardingData;
   onChange: (k: keyof ContractorOnboardingData, v: string) => void;
   onNext:   () => void;
   onBack:   () => void;
   submitLabel?: string;
+  locationOnly?: boolean;
   onSubmitOverride?: () => Promise<void> | void;
 }
 
@@ -44,13 +46,17 @@ export default function Step2PersonalDetails({
   onBack,
   submitLabel = 'Save & Continue →',
   onSubmitOverride,
+  locationOnly = false,
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
   const [errors,  setErrors]  = useState<Record<string, string>>({});
 
   const handleSubmit = async () => {
-    const e = validate(data);
+    const e = locationOnly ? {
+      ...(!data.city.trim() && { city: 'Required' }),
+      ...((!data.country.trim() || data.country === 'Unknown') && { country: 'Required' }),
+    } : validate(data);
     if (Object.keys(e).length) { setErrors(e); return; }
     setErrors({});
     setError(null);
@@ -92,12 +98,12 @@ export default function Step2PersonalDetails({
     <div className="cp-form-card">
       <div className="cp-form-title">Personal details</div>
       <div className="cp-form-sub">
-        This information is required for compliance, tax purposes, and to set up your payment account.
-        All data is encrypted and stored securely.
+{locationOnly ? 'Add the city and country shown on your talent profile.' : 'Add your personal details for compliance and payment setup.'}
       </div>
 
       {error && <div className="cp-error">⚠ {error}</div>}
 
+      {!locationOnly && <>
       {/* Date of birth + nationality */}
       <div className="cp-row-2">
         <div className="cp-field">
@@ -149,12 +155,15 @@ export default function Step2PersonalDetails({
         <input {...field('addressLine2')} placeholder="Floor, building, etc." />
       </div>
 
-      <div className="cp-row-3">
+      </>}
+
+      <div className={locationOnly ? undefined : 'cp-row-3'}>
         <div className="cp-field">
           <label className="cp-label">City <span className="cp-req">*</span></label>
           <input {...field('city')} placeholder="City" />
           {errors.city && <p className="cp-field-error">⚠ {errors.city}</p>}
         </div>
+        {!locationOnly && <>
         <div className="cp-field">
           <label className="cp-label">State / Province</label>
           <input {...field('state')} placeholder="CA / New York" />
@@ -164,6 +173,7 @@ export default function Step2PersonalDetails({
           <input {...field('postalCode')} placeholder="10001" />
           {errors.postalCode && <p className="cp-field-error">⚠ {errors.postalCode}</p>}
         </div>
+        </>}
       </div>
 
       <div className="cp-field">

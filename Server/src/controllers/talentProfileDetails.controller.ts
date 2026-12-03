@@ -1,5 +1,7 @@
+import { parseTalentProfile } from '../utils/talentProfileValidation';
+import { notifyAdminProfileCompletion } from '../services/adminActivityEmail.service';
 import type { NextFunction, Request, Response } from 'express';
-import { model, Schema } from 'mongoose';
+import { TalentResume as resume } from '../models/TalentResume';
 import { z } from 'zod';
 import { Worker } from '../models/Worker';
 import { AppError, Errors, ok } from '../utils/response';
@@ -25,11 +27,6 @@ const sections = {
 };
 const details = z.object(sections).partial().strict();
 export type TalentProfileDetails = z.infer<typeof details>;
-const resume = model('TalentResume', new Schema({
-  _id: { type: Schema.Types.ObjectId, required: true },
-  fileName: { type: String, required: true },
-  bytes: { type: Buffer, required: true, select: false },
-}, { timestamps: true }));
 export const resumeMaxBytes = 2 * 1024 * 1024;
 
 export async function getTalentProfileDetails(req: Request, res: Response, next: NextFunction) {
@@ -52,7 +49,7 @@ export async function getTalentProfileDetails(req: Request, res: Response, next:
 
 export async function updateTalentProfileDetails(req: Request, res: Response, next: NextFunction) {
   try {
-    const input = details.extend({ phone: z.string().trim().regex(/^(?:[+\d][\d(). -]{5,29})?$/, 'Enter a valid contact number').optional() }).parse(req.body);
+    const input = parseTalentProfile(details.extend({ phone: z.string().trim().regex(/^(?:[+\d][\d(). -]{5,29})?$/, 'Enter a valid contact number').optional() }), req.body);
     const { phone, ...profile } = input;
     const updates: Record<string, unknown> = Object.fromEntries(Object.entries(profile).map(([key, value]) => [`talentProfileDetails.${key}`, value]));
     if (phone !== undefined) updates.phone = phone || null;
@@ -65,6 +62,7 @@ export async function updateTalentProfileDetails(req: Request, res: Response, ne
       { new: true },
     ).select('talentProfileDetails phone').lean();
     if (!worker) throw Errors.NotFound('Talent');
+    notifyAdminProfileCompletion('contractor', req.worker!.sub);
     ok(res, { details: worker.talentProfileDetails ?? {}, phone: worker.phone });
   } catch (error) { next(error); }
 }
@@ -79,6 +77,7 @@ export async function uploadTalentResume(req: Request, res: Response, next: Next
     if (!worker) throw Errors.Forbidden();
     const fileName = file.originalname.replace(/[^a-zA-Z0-9._ -]/g, '_').slice(-160);
     await resume.updateOne({ _id: req.worker!.sub }, { $set: { fileName, bytes: file.buffer } }, { upsert: true });
+    notifyAdminProfileCompletion('contractor', req.worker!.sub);
     ok(res, { fileName });
   } catch (error) { next(error); }
 }

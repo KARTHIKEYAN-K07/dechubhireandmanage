@@ -18,7 +18,12 @@ async function request(operation: 'bucket lookup' | 'upload' | 'download' | 'del
   try {
     response = await fetch(`${url}/storage/v1/${endpoint}`, { ...init, headers: { apikey: secret, ...(secret.startsWith('eyJ') ? { Authorization: `Bearer ${secret}` } : {}), ...init.headers }, signal: AbortSignal.timeout(30000) });
   } catch (error) {
-    logger.error('Verification storage connection failed', { operation, timedOut: error instanceof Error && error.name === 'TimeoutError' });
+    const cause = error instanceof Error ? (error as Error & { cause?: { code?: string } }).cause : undefined;
+    logger.error('Verification storage connection failed', {
+      operation,
+      networkCode: cause?.code,
+      timedOut: error instanceof Error && error.name === 'TimeoutError',
+    });
     throw new AppError('Verification storage is unavailable. Please try again.', 502, 'STORAGE_UNAVAILABLE');
   }
   if (!response.ok) {
