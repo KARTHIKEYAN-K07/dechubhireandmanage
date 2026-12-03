@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from './AppLoader';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm } from 'react-hook-form';
@@ -462,7 +463,7 @@ export default function LandingTalentRequestModal({
                   Cancel
                 </button>
                 <button type="submit" className="ltrm-primary" disabled={!isValid || isSubmitting}>
-                  {isSubmitting ? 'Submitting...' : 'Send request'}
+                  {isSubmitting ? <><AppLoaderWheel compact /> { 'Submitting...' }</> : 'Send request'}
                 </button>
               </div>
             </form>

@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from './AppLoader';
 import { ReactNode } from 'react';
 
 interface ActionButtonProps {
@@ -36,20 +37,7 @@ export default function ActionButton({
     >
       {loading ? (
         <>
-          <span
-            className="spinner"
-            aria-hidden="true"
-            style={{
-              width:           16,
-              height:          16,
-              border:          '2px solid rgba(255,255,255,0.3)',
-              borderTopColor:  'white',
-              borderRadius:    '50%',
-              display:         'inline-block',
-              animation:       'spin 0.6s linear infinite',
-              flexShrink:      0,
-            }}
-          />
+          <AppLoaderWheel compact />
           Processing…
         </>
       ) : (

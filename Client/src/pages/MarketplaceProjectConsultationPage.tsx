@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../components/common/AppLoader';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useForm, type FieldError, type UseFormRegisterReturn } from 'react-hook-form';
 import './marketplace-project-consultation.css';
@@ -371,7 +372,7 @@ export default function MarketplaceProjectConsultationPage({
 
             <div className="mpc-submit-row">
               <button type="submit" disabled={!isValid || isSubmitting || isSubmitted} className="mpc-submit">
-                {isSubmitting ? 'Creating your draft...' : isSubmitted ? 'Draft created' : 'Kick Off Your Project'}
+                {isSubmitting ? <><AppLoaderWheel compact /> { 'Creating your draft...' }</> : isSubmitted ? 'Draft created' : 'Kick Off Your Project'}
               </button>
             </div>
 

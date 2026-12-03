@@ -1,3 +1,5 @@
+import TalentAvailabilityBadge from './TalentAvailabilityBadge';
+import { AppLoaderWheel } from './AppLoader';
 import { useEffect, useRef, useState } from 'react';
 import { submitShortlistDecisions, type CompanyTalentRequestItem } from '../../api/talentRequests.api';
 import { resolveImageUrl } from '../../utils/imageUrl';
@@ -37,7 +39,7 @@ export default function ShortlistReview({ request, onUpdate, onOpenProfile }: {
       return <article key={profile.workerId} className={`sr-profile ${choice || ''}`}>
         <div className="sr-profile-info">
           {profile.profilePhotoUrl ? <img src={resolveImageUrl(profile.profilePhotoUrl)} alt="" className="sr-avatar" /> : <span className="sr-avatar sr-initials">{profile.workerName.split(' ').filter(Boolean).map(part => part[0]).slice(0, 2).join('')}</span>}
-          <div><h4>{profile.workerName}</h4><p>{profile.workerRole}</p><small>{profile.location} · {profile.availabilityLabel}</small>{profile.rate != null && <p>{profile.currency} {profile.rate.toLocaleString()}</p>}{Boolean(profile.skills?.length) && <p className="sr-skills">{profile.skills?.join(' · ')}</p>}</div>
+          <div><h4>{profile.workerName}</h4><p>{profile.workerRole}</p><small>{profile.location}</small> <TalentAvailabilityBadge label={profile.availabilityLabel} />{profile.rate != null && <p>{profile.currency} {profile.rate.toLocaleString()}</p>}{Boolean(profile.skills?.length) && <p className="sr-skills">{profile.skills?.join(' · ')}</p>}</div>
         </div>
         <div className="sr-actions">
           <button type="button" className="sr-button" onClick={() => onOpenProfile(profile.workerId)}>View profile</button>
@@ -47,7 +49,7 @@ export default function ShortlistReview({ request, onUpdate, onOpenProfile }: {
       </article>;
     })}</div>
     {error && <p role="alert" className="sr-error">{error}</p>}
-    {editable && <div className="sr-submit"><span>{profiles.filter(profile => choices[profile.workerId]).length}/{profiles.length} candidates reviewed</span><button type="button" className="sr-button sr-primary" disabled={sending || !complete || !request.shortlistSentAt} onClick={() => void submit()}>{sending ? 'Submitting...' : 'Submit selections'}</button></div>}
+    {editable && <div className="sr-submit"><span>{profiles.filter(profile => choices[profile.workerId]).length}/{profiles.length} candidates reviewed</span><button type="button" className="sr-button sr-primary" disabled={sending || !complete || !request.shortlistSentAt} onClick={() => void submit()}>{sending ? <><AppLoaderWheel compact /> { 'Submitting...' }</> : 'Submit selections'}</button></div>}
     <dialog ref={reasonDialog} className="sr-reject-dialog" onCancel={()=>setRejecting('')} aria-labelledby="sr-reject-title"><header><h3 id="sr-reject-title">Reason for rejection</h3><button type="button" className="sr-button" aria-label="Close rejection form" onClick={()=>setRejecting('')}>&times;</button></header><p>{profiles.find(p=>p.workerId===rejecting)?.workerName}</p><form onSubmit={e=>{e.preventDefault();if(!reason.trim())return;setReasons(current=>({...current,[rejecting]:reason.trim()}));setChoices(current=>({...current,[rejecting]:'rejected'}));setRejecting('');}}><label htmlFor="sr-rejection-reason">Why are you rejecting this talent? *</label><textarea id="sr-rejection-reason" autoFocus required maxLength={2000} rows={5} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Explain why this talent is not the right fit"/><small>{reason.length}/2000. Your reason is sent with Submit selections.</small><footer><button type="button" className="sr-button" onClick={()=>setRejecting('')}>Cancel</button><button className="sr-button sr-primary" type="submit" disabled={!reason.trim()}>Submit</button></footer></form></dialog>
   </section>;
 }

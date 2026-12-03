@@ -92,6 +92,27 @@ function baseTemplate(body: string, { includeLogo = true }: EmailBrandingOptions
 </html>`.trim();
 }
 
+function escapeDashboardEmailText(value: string): string {
+  return value.replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character] ?? character);
+}
+
+export function dashboardEmailLink(path: string, label: string): string {
+  return '<p><a href="' + escapeDashboardEmailText(env.CLIENT_URL.replace(/\/$/, '') + path) + '">' + escapeDashboardEmailText(label) + '</a></p>';
+}
+
+export function adminTalentRequestPath(requestId?: unknown): string {
+  return '/admin/talent-requests' + (requestId ? '/' + encodeURIComponent(String(requestId)) : '');
+}
+
+export async function queueAdminDashboardEmail(subject: string, message: string, requestId?: unknown) {
+  const recipients = [...new Set(env.DECHUB_ADMIN_EMAILS.split(',').map(value => value.trim().toLowerCase()).filter(Boolean))];
+  const html = '<p>' + escapeDashboardEmailText(message).replace(/\n/g, '<br />') + '</p>'
+    + dashboardEmailLink(adminTalentRequestPath(requestId), 'Open Bridge admin dashboard');
+  await Promise.all(recipients.map(recipient => queueEmail(recipient, subject, html, { includeLogo: false })));
+}
+
 export async function sendEmail(
   to: string,
   subject: string,
@@ -297,6 +318,7 @@ export async function sendAiCallbackAdminNotificationEmail(
     <p><strong>Phone number:</strong> ${escape(input.phone || 'Not provided')}</p>
     <p><strong>Question:</strong></p>
     <p>${escape(input.question).replace(/\n/g, '<br />')}</p>
+    ${dashboardEmailLink(adminTalentRequestPath(), 'Open Bridge admin dashboard')}
   `, { includeLogo: false });
 
   await sendEmail(to, `Callback request from AI assistant: ${input.contactName}`, html, { includeLogo: false });

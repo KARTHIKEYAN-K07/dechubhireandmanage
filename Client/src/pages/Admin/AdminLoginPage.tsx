@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../../components/common/AppLoader';
 import BridgeLogo from '../../components/common/BridgeLogo';
 import { useState } from 'react';
 import { api, adminTokenStore } from '../../api/client';
@@ -110,7 +111,7 @@ export default function AdminLoginPage({ onLogin, onBack }: AdminLoginPageProps)
           </div>
 
           <button className="login-submit" onClick={handleLogin} disabled={loading}>
-            {loading ? <><span className="login-spinner" /> Signing in...</> : 'Sign in'}
+            {loading ? <><AppLoaderWheel compact /> Signing in...</> : 'Sign in'}
           </button>
 
           <div className="login-terms" style={{ marginTop: 24 }}>

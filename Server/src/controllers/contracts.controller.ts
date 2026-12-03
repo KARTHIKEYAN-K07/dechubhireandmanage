@@ -1,3 +1,4 @@
+import { logger } from '../utils/logger';
 import { Project } from '../models/Project';
 import { buildPdfBuffer, buildContractLines, wrapText } from '../services/contractPdf.service';
 import { Request, Response, NextFunction } from 'express';
@@ -7,7 +8,7 @@ import { Worker } from '../models/Worker';
 import { TalentRequest } from '../models/TalentRequest';
 import { ContractorNotification } from '../models/ContractorNotification';
 import { ok, AppError, Errors } from '../utils/response';
-import { sendContractActivatedEmail } from '../utils/email';
+import { queueAdminDashboardEmail, sendContractActivatedEmail } from '../utils/email';
 import { syncContractPdf } from '../services/contractPdf.service';
 
 async function getCompanyForUser(userId: string) {
@@ -96,6 +97,9 @@ export async function countersignContract(req: Request, res: Response, next: Nex
       // Countersigning should succeed even if email delivery fails.
     }
     await markTalentRequestAsTalentHired(contract);
+    void queueAdminDashboardEmail('Client countersigned contract: ' + contract.roleTitle,
+      contract.companyName + ' countersigned the contract for ' + contract.workerName + '.')
+      .catch(error => logger.error('Client countersign email failed', error));
 
     ok(res, {
       ...contract.toObject(),

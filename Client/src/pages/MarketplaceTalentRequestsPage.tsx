@@ -1,7 +1,8 @@
+import TalentAvailabilityBadge from '../components/common/TalentAvailabilityBadge';
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { ApiError } from '../api/client';
 import ShortlistReview from '../components/common/ShortlistReview';
-import AppLoader from '../components/common/AppLoader';
+import AppLoader, { AppLoaderWheel } from '../components/common/AppLoader';
 import {
   acceptSuggestedTalent,
   listCompanyTalentRequests,
@@ -142,7 +143,7 @@ export default function MarketplaceTalentRequestsPage({
                       onClick={() => void handleAcceptSuggestion(item._id)}
                       style={primaryButtonStyle}
                     >
-                      {updatingId === item._id ? 'Updating...' : 'Accept suggestion'}
+                      {updatingId === item._id ? <><AppLoaderWheel compact /> { 'Updating...' }</> : 'Accept suggestion'}
                     </button>
                   ) : null}
                 </div>
@@ -184,7 +185,7 @@ export default function MarketplaceTalentRequestsPage({
                     <div>
                       <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.suggestedTalentProfile.workerName}</div>
                       <div style={{ color: '#475569', marginTop: 6 }}>
-                        {item.suggestedTalentProfile.workerRole} · {item.suggestedTalentProfile.location} · {item.suggestedTalentProfile.availabilityLabel}
+                        {item.suggestedTalentProfile.workerRole} · {item.suggestedTalentProfile.location} <TalentAvailabilityBadge label={item.suggestedTalentProfile.availabilityLabel} />
                       </div>
                     </div>
                     <button

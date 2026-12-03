@@ -334,14 +334,14 @@ async function sendShortlistedProfilesEmail(
     return;
   }
 
+  const clientDashboardUrl = env.CLIENT_URL.replace(/\/$/, '') + '/dashboard?tab=hiring&amp;hiringView=requests';
   const profileLinks = workerProfiles
     .map((profile) => {
-      const profileUrl = env.CLIENT_URL.replace(/\/$/, '') + '/dashboard?tab=hiring&amp;hiringView=requests';
       return `
         <li style="margin: 0 0 18px;">
           <div style="font-weight: 700; color: #0f172a;">${profile.workerName}</div>
           <div style="color: #475569; margin: 6px 0 10px;">${profile.workerRole}</div>
-          <a href="${profileUrl}" style="display: inline-block; padding: 12px 18px; border-radius: 999px; background: #111827; color: #fff !important; text-decoration: none; font-weight: 700;">Review in client dashboard</a>
+          <a href="${clientDashboardUrl}" style="display: inline-block; padding: 12px 18px; border-radius: 999px; background: #111827; color: #fff !important; text-decoration: none; font-weight: 700;">Review in client dashboard</a>
         </li>
       `.trim();
     })
@@ -373,6 +373,7 @@ body { font-family: 'DM Sans', Arial, sans-serif; background: #f8fafc; color: #0
       <ul style="list-style: none; padding: 0; margin: 24px 0 0;">
         ${profileLinks}
       </ul>
+      <p><a href="${clientDashboardUrl}">Open Manage Requests in your client dashboard</a></p>
     </div>
   </div>
 </body>

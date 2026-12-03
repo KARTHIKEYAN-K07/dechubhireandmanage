@@ -1,6 +1,9 @@
+import TalentAvailabilityBadge from '../../components/common/TalentAvailabilityBadge';
+import AppLoader, { AppLoaderWheel } from '../../components/common/AppLoader';
 import {observeVisibleUpdates} from '../../components/updateVisibility';
 import ProjectUpdatesModal,{AdminTaskUpdatesButton} from '../../components/ProjectUpdates';
 import AdminAssignTaskForm from './AdminAssignTaskForm';
+import { ViewContractSignature } from '../../components/ContractSignatureDialog';
 import AdminTalentContractForm from './AdminTalentContractForm';
 import AdminContractorVerification from './AdminContractorVerification';
 import AdminPaymentProof from './AdminPaymentProof';
@@ -483,7 +486,7 @@ export default function TalentRequestDetailPage({
                     disabled={selectedShortlistIds.length === 0 || savingAction === 'shortlisted_sent'}
                   >
                     {savingAction === 'shortlisted_sent'
-                      ? 'Sending shortlist...'
+                      ? <><AppLoaderWheel compact /> { 'Sending shortlist...' }</>
                       : isGeneralShortlistTracking
                         ? 'Resend profiles to company email'
                         : 'Send profiles to company email'}
@@ -491,7 +494,7 @@ export default function TalentRequestDetailPage({
                 ) : (
                   <>
                     <button type="button" className="atd-inline-button" onClick={() => void handleStatusChange('approved')} disabled={savingAction === 'approved'}>
-                      {savingAction === 'approved' ? 'Saving...' : 'Approve talent'}
+                      {savingAction === 'approved' ? <><AppLoaderWheel compact /> { 'Saving...' }</> : 'Approve talent'}
                     </button>
                     <select
                       value={suggestedWorkerId}
@@ -511,12 +514,12 @@ export default function TalentRequestDetailPage({
                       onClick={() => void handleStatusChange('alternative_suggested')}
                       disabled={!suggestedWorkerId || savingAction === 'alternative_suggested'}
                     >
-                      {savingAction === 'alternative_suggested' ? 'Saving...' : 'Suggest alternative'}
+                      {savingAction === 'alternative_suggested' ? <><AppLoaderWheel compact /> { 'Saving...' }</> : 'Suggest alternative'}
                     </button>
                   </>
                 )}
                 <button type="button" className="atd-inline-button" onClick={() => void handleStatusChange('rejected')} disabled={savingAction === 'rejected'}>
-                  {savingAction === 'rejected' ? 'Saving...' : 'Reject request'}
+                  {savingAction === 'rejected' ? <><AppLoaderWheel compact /> { 'Saving...' }</> : 'Reject request'}
                 </button>
               </div>
               {actionError ? (
@@ -534,7 +537,7 @@ export default function TalentRequestDetailPage({
       {loading ? (
         <main className="atd-shell">
           <section className="atd-hero-card">
-            <span className="atd-kicker">Loading request</span>
+            <span className="atd-kicker"><AppLoader variant="compact" label="Loading request" /></span>
             <h1>Preparing premium detail view...</h1>
           </section>
         </main>
@@ -574,7 +577,7 @@ export default function TalentRequestDetailPage({
                       </div>
                       <div>
                         <span>Availability</span>
-                        <strong>{request.talentProfile?.availabilityLabel || 'Not provided'}</strong>
+                        <TalentAvailabilityBadge label={request.talentProfile?.availabilityLabel || 'Not provided'} />
                       </div>
                       <div>
                         <span>Phone number</span>
@@ -730,7 +733,7 @@ export default function TalentRequestDetailPage({
                                   <span>{step.meta}</span>
                                 </div>
                                 <p>{step.description}</p>
-                                {step.label === 'Contract approvals' && <div className="atd-contract-approval-list"><p style={{color:request.deliveryProject?.clientAcceptedAt?'#4ade80':request.deliveryProject?.contractSentAt||request.deliveryProject?.status==='contract_sent'?'#fbbf24':'#94a3b8'}}>Client contract: {request.deliveryProject?.clientAcceptedAt?'Approved':request.deliveryProject?.contractSentAt||request.deliveryProject?.status==='contract_sent'?'Awaiting client acceptance':'Not sent yet'}</p>{request.deliveryProject?.workers.map(worker=><p key={worker.workerId} style={{color:worker.acceptedAt?'#4ade80':worker.contractSentAt?'#fbbf24':'#94a3b8'}}>Talent contract &mdash; {worker.name||request.shortlistedTalentProfiles?.find(profile=>profile.workerId===worker.workerId)?.workerName||worker.role}: {worker.acceptedAt?'Approved':worker.contractSentAt?'Awaiting talent acceptance':'Not sent yet'}</p>)}</div>}
+                                {step.label === 'Contract approvals' && <div className="atd-contract-approval-list"><p style={{color:request.deliveryProject?.clientAcceptedAt?'#4ade80':request.deliveryProject?.contractSentAt||request.deliveryProject?.status==='contract_sent'?'#fbbf24':'#94a3b8'}}>Client contract: {request.deliveryProject?.clientAcceptedAt?'Approved':request.deliveryProject?.contractSentAt||request.deliveryProject?.status==='contract_sent'?'Awaiting client acceptance':'Not sent yet'} {request.deliveryProject?.clientAcceptedAt && <ViewContractSignature endpoint={'/admin/projects/' + request.deliveryProject._id + '/contract-signature/client'} />}</p>{request.deliveryProject?.workers.map(worker=><p key={worker.workerId} style={{color:worker.acceptedAt?'#4ade80':worker.contractSentAt?'#fbbf24':'#94a3b8'}}>Talent contract &mdash; {worker.name||request.shortlistedTalentProfiles?.find(profile=>profile.workerId===worker.workerId)?.workerName||worker.role}: {worker.acceptedAt?'Approved':worker.contractSentAt?'Awaiting talent acceptance':'Not sent yet'} {worker.acceptedAt && <ViewContractSignature endpoint={'/admin/projects/' + request.deliveryProject?._id + '/contract-signature/' + worker.workerId} />}</p>)}</div>}
                                 {step.label === 'Invoice' && <p>Manage client invoices in <a href="/admin/talent-requests?invoices=all">Invoices</a> on the admin home page.</p>}
                                 {step.label === 'Payment status' && <div className="atd-payment-status-actions">{request.deliveryProject && <AdminPaymentProof projectId={request.deliveryProject._id} />}{!request.deliveryProject?.completedAt && <p className="atd-payment-blocked">Waiting for project completion. {request.deliveryProject?.workers.filter(worker => !worker.completedAt).map(worker => request.shortlistedTalentProfiles?.find(profile => profile.workerId === worker.workerId)?.workerName || worker.role).join(', ')}</p>}<button type="button" className="atd-inline-button" disabled={!request.deliveryProject?.completedAt || Boolean(savingAction)} aria-pressed={Boolean(request.deliveryProject?.paymentVerifiedAt)} onClick={() => void setPaymentStatus(true)}>Done</button><button type="button" className="atd-inline-button" disabled={!request.deliveryProject?.completedAt || Boolean(savingAction)} aria-pressed={!request.deliveryProject?.paymentVerifiedAt} onClick={() => void setPaymentStatus(false)}>Not done</button>{savingAction === 'payment' && <span role="status">Saving...</span>}</div>}
                                 {step.label === 'Project status' && request.deliveryProject && <div className="atd-project-worker-status">{request.deliveryProject.workers.map(worker => <p key={worker.workerId} className={worker.completedAt ? 'completed' : ''}>{request.shortlistedTalentProfiles?.find(profile => profile.workerId === worker.workerId)?.workerName || worker.role}: {worker.completedAt ? 'Completed - invoice eligible' : 'In progress'}</p>)}</div>}
@@ -869,7 +872,7 @@ export default function TalentRequestDetailPage({
                                     <div style={{ marginTop: 4, color: 'rgba(255,255,255,0.76)', fontSize: 14 }}>{profile.role}</div>
                                     <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                                       <span className="atd-pill">{profile.location}</span>
-                                      <span className="atd-pill">{profile.availabilityLabel}</span>
+                                      <TalentAvailabilityBadge label={profile.availabilityLabel} />
                                       {profile.packagePrice > 0 ? (
                                         <span className="atd-pill">
                                           {new Intl.NumberFormat('en-US', { style: 'currency', currency: profile.currency, maximumFractionDigits: 0 }).format(profile.packagePrice)}
@@ -986,7 +989,7 @@ export default function TalentRequestDetailPage({
                             {request?.status !== 'shortlisted_sent' && isGeneralShortlistTracking && isChosen ? (
                               <div className="atd-shortlist-sidebar-badge">Chosen by company</div>
                             ) : null}
-                            <div style={{ marginTop: 8, color: 'rgba(255,255,255,0.56)', fontSize: 12 }}>{profile.location} · {profile.availabilityLabel}</div>
+                            <div style={{ marginTop: 8, color: 'rgba(255,255,255,0.56)', fontSize: 12 }}>{profile.location} <TalentAvailabilityBadge label={profile.availabilityLabel} /></div>
                           </div>
                           );
                         })}
@@ -1083,7 +1086,7 @@ export default function TalentRequestDetailPage({
                           disabled={selectedShortlistIds.length === 0 || savingAction === 'shortlisted_sent'}
                         >
                           {savingAction === 'shortlisted_sent'
-                            ? 'Sending shortlist...'
+                            ? <><AppLoaderWheel compact /> { 'Sending shortlist...' }</>
                             : isGeneralShortlistTracking
                               ? 'Resend profiles to company email'
                               : 'Send profiles to company email'}
@@ -1156,7 +1159,7 @@ export default function TalentRequestDetailPage({
                       </div>
                       <div>
                         <span>Availability</span>
-                        <strong>{request.talentProfile.availabilityLabel || 'Not provided'}</strong>
+                        <TalentAvailabilityBadge label={request.talentProfile.availabilityLabel || 'Not provided'} />
                       </div>
                       <div>
                         <span>Phone number</span>
@@ -1269,7 +1272,7 @@ export default function TalentRequestDetailPage({
                     </div>
                     <div>
                       <span>Availability</span>
-                      <strong>{request.suggestedTalentProfile.availabilityLabel}</strong>
+                      <TalentAvailabilityBadge label={request.suggestedTalentProfile.availabilityLabel || 'Not provided'} />
                     </div>
                   </div>
                 </article>
@@ -1321,7 +1324,7 @@ export default function TalentRequestDetailPage({
                       <div className="atd-shortlist-sidebar-badge">Chosen by company</div>
                     ) : null}
                     <div style={{ marginTop: 8, color: 'rgba(255,255,255,0.56)', fontSize: 12 }}>
-                      {profile.location} · {profile.availabilityLabel}
+                      {profile.location} <TalentAvailabilityBadge label={profile.availabilityLabel} />
                     </div>
                   </div>
                 );

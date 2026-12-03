@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import AppLoader from '../../components/common/AppLoader';
+import AppLoader, { AppLoaderWheel } from '../../components/common/AppLoader';
 import type { ContractorContract } from '../types/contractor.types';
 import { getMyContract, rejectContractForMvp, signContractForMvp } from '../api/contractor.api';
 
@@ -242,7 +242,7 @@ export default function Step5ReviewSign({ onComplete, onBack, allowBack = true, 
             </button>
           ) : null}
           <button type="button" className="cp-btn-secondary" onClick={handleReject} disabled={rejecting || signing}>
-            {rejecting ? 'Rejecting...' : 'Reject'}
+            {rejecting ? <><AppLoaderWheel compact /> { 'Rejecting...' }</> : 'Reject'}
           </button>
           <button
             type="button"
@@ -251,7 +251,7 @@ export default function Step5ReviewSign({ onComplete, onBack, allowBack = true, 
             disabled={signing || !agreed}
             style={!agreed ? { opacity: 0.4, cursor: 'not-allowed' } : {}}
           >
-            {signing ? <><span className="cp-spinner" /> Signing contract...</> : 'Accept & Sign'}
+            {signing ? <><AppLoaderWheel compact /> Signing contract...</> : 'Accept & Sign'}
           </button>
         </div>
       ) : !contract.companySigned ? (

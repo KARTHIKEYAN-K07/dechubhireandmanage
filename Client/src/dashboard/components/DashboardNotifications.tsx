@@ -1,3 +1,4 @@
+import AppLoader from '../../components/common/AppLoader';
 import AttentionDot from '../../components/AttentionDot';
 import {observeVisibleUpdates,updateResource} from '../../components/updateVisibility';
 import { api } from '../../api/client';
@@ -146,7 +147,7 @@ export default function DashboardNotifications({ onCountsChange, activeSection }
         <header><div><h2 id="db-notification-title">Notifications</h2><p>{unread.length} unread alerts and updates</p></div><button ref={closeButton} type="button" className="db-btn-secondary" aria-label="Close notifications" onClick={close}>X</button></header>
         {error && <p role="alert">{error}</p>}
         {unread.length > 0 && <button type="button" className="db-btn-primary" onClick={() => void markRead(unread)}>Mark all as read</button>}
-        <div className="db-notification-list">{loading ? <p>Loading notifications...</p> : notices.length === 0 ? <p>No notifications yet.</p> : [...notices].sort((a, b) => Number(a.read) - Number(b.read)).map(item => <div key={item.id} data-update-notice={item.id} className="db-notification-row"><a href={item.href} className={'db-notification-item' + (item.read ? '' : ' unread')} onClick={event => { event.preventDefault(); void markRead([item]).finally(() => window.location.assign(item.href)); }}><strong>{item.title}{!item.read&&<AttentionDot label="Unread update"/>}</strong><span>{item.message}</span><small>{item.read ? 'Read' : 'Unread'} - Open section</small></a><button type="button" className="db-notification-dismiss" aria-label={'Delete notification: ' + item.title} onClick={() => dismiss(item)}><span aria-hidden="true">{'\u00d7'}</span></button></div>)}</div>
+        <div className="db-notification-list">{loading ? <p><AppLoader variant="compact" label="Loading notifications" /></p> : notices.length === 0 ? <p>No notifications yet.</p> : [...notices].sort((a, b) => Number(a.read) - Number(b.read)).map(item => <div key={item.id} data-update-notice={item.id} className="db-notification-row"><a href={item.href} className={'db-notification-item' + (item.read ? '' : ' unread')} onClick={event => { event.preventDefault(); void markRead([item]).finally(() => window.location.assign(item.href)); }}><strong>{item.title}{!item.read&&<AttentionDot label="Unread update"/>}</strong><span>{item.message}</span><small>{item.read ? 'Read' : 'Unread'} - Open section</small></a><button type="button" className="db-notification-dismiss" aria-label={'Delete notification: ' + item.title} onClick={() => dismiss(item)}><span aria-hidden="true">{'\u00d7'}</span></button></div>)}</div>
       </section>
     </div>, document.body)}
   </>;

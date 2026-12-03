@@ -2,7 +2,7 @@ import TalentProfileSections from './TalentProfileSections';
 import {observeVisibleUpdates,updateResource} from '../components/updateVisibility';
 import TalentHomeSections from './TalentHomeSections';
 import { talentDashboardLink } from './talentRoutes';
-import AppLoader from '../components/common/AppLoader';
+import AppLoader, { AppLoaderWheel } from '../components/common/AppLoader';
 
 import AttentionDot from '../components/AttentionDot';
 import EquipmentSection from '../components/EquipmentSection';
@@ -206,8 +206,41 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DashboardHome({profile,onNavigate,notifications,readOnly}:{profile:ContractorProfile;notifications:ContractorNotification[];readOnly:boolean;onNavigate:(page:ContractorPage)=>void}) {
- return <div className="cd-page th-home"><div className="cd-page-title">Welcome back, {profile.firstName}</div><div className="cd-page-sub">{profile.roleTitle} at {profile.companyName}</div><TalentHomeSections notifications={notifications} onNavigate={onNavigate} readOnly={readOnly}/></div>;
+function DashboardHome({ profile, onNavigate, notifications, readOnly, onAvailabilityChange }: {
+  profile: ContractorProfile;
+  notifications: ContractorNotification[];
+  readOnly: boolean;
+  onNavigate: (page: ContractorPage) => void;
+  onAvailabilityChange: (value: 'available_now' | 'not_available') => Promise<void>;
+}) {
+  const [savingAvailability, setSavingAvailability] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState('');
+
+  async function selectAvailability(value: 'available_now' | 'not_available') {
+    if (savingAvailability || profile.marketplaceAvailability === value) return;
+    setSavingAvailability(true);
+    setAvailabilityError('');
+    try { await onAvailabilityChange(value); }
+    catch { setAvailabilityError('Could not update your availability. Try again.'); }
+    finally { setSavingAvailability(false); }
+  }
+
+  return <div className="cd-page th-home">
+    <header className="th-welcome-row">
+      <div><div className="cd-page-title">Welcome back, {profile.firstName}</div>
+        <div className="cd-page-sub">{profile.roleTitle} at {profile.companyName}</div></div>
+      {!readOnly && <div className="th-availability-controls">
+        <div className="th-availability-buttons" role="group" aria-label="Talent availability" aria-busy={savingAvailability}>
+          <button type="button" className="th-availability-yes" aria-pressed={profile.marketplaceAvailability === 'available_now'}
+            disabled={savingAvailability} onClick={() => void selectAvailability('available_now')}>Available</button>
+          <button type="button" className="th-availability-no" aria-pressed={profile.marketplaceAvailability === 'not_available'}
+            disabled={savingAvailability} onClick={() => void selectAvailability('not_available')}>Not available</button>
+        </div>
+        {availabilityError && <p role="alert">{availabilityError}</p>}
+      </div>}
+    </header>
+    <TalentHomeSections notifications={notifications} onNavigate={onNavigate} readOnly={readOnly} />
+  </div>;
 }
 
 function SkillsPage({
@@ -354,7 +387,7 @@ function SkillsPage({
         {error && <div role="alert" style={{ marginBottom: 14, color: '#dc2626', fontSize: 13, fontWeight: 600 }}>{error}</div>}
 
         <button type="button" className="cp-btn-primary" style={{ width: 'auto', padding: '0 24px' }} onClick={handleSave} disabled={saving}>
-          {saving ? 'Saving...' : 'Save skills'}
+          {saving ? <><AppLoaderWheel compact /> { 'Saving...' }</> : 'Save skills'}
         </button>
       </div>
     </div>
@@ -391,7 +424,7 @@ function ContractPage({ profile, readOnly }: { profile: ContractorProfile; readO
           Contract preview is not available in self-signup mode yet.
         </div>
       ) : loading ? (
-        <div className="cd-card" style={{ padding: 32, color: '#64748b' }}>Loading contract...</div>
+        <div className="cd-card" style={{ padding: 32, color: '#64748b' }}><AppLoader variant="compact" label="Loading contract" /></div>
       ) : !contract ? (
         <div className="cd-card" style={{ padding: 32, color: '#64748b' }}>Contract not found.</div>
       ) : (
@@ -549,7 +582,7 @@ export default function ContractorDashboard({
 
     const timer = window.setTimeout(() => {
       setBannerMessage('');
-    }, 4000);
+    }, 10_000);
 
     return () => {
       window.clearTimeout(timer);
@@ -720,7 +753,7 @@ export default function ContractorDashboard({
   return (
     <div className="cd-shell"><DashboardHelp audience="contractor"/>
       <header className="cd-topbar">
-        <div className="cd-logo"><BridgeLogo className="cd-bridge-logo" /></div>
+        <a className="cd-logo" href="https://dechub.ai/" aria-label="Bridge homepage"><BridgeLogo className="cd-bridge-logo" /></a>
 
         <nav className="cd-nav">
           {nav.map((item) => (
@@ -755,6 +788,7 @@ export default function ContractorDashboard({
       {page === 'dashboard' && (
         <DashboardHome
           notifications={notifications}
+          onAvailabilityChange={marketplaceAvailability => handleSaveProfileSection({ marketplaceAvailability })}
           readOnly={isPreviewMode}
           profile={profile}
           onNavigate={setPage}

@@ -2,7 +2,7 @@ import {MonthlyInvoice} from '../models/MonthlyInvoice';
 import {Company} from '../models/Company';
 import {CompanyAuth} from '../models/CompanyAuth';
 import {env} from '../config/env';
-import {sendEmail} from '../utils/email';
+import {dashboardEmailLink, sendEmail} from '../utils/email';
 import {escapeMessageHtml as esc} from './messageAlerts.service';
 import {logger} from '../utils/logger';
 let running=false;
@@ -17,7 +17,9 @@ export async function processStripePaymentEmails(){
    const recipients=[...new Set([client,...env.DECHUB_ADMIN_EMAILS.split(',')].map(v=>v.trim().toLowerCase()).filter(Boolean))];
    for(const recipient of recipients){
     if(invoice.receiptDelivered.includes(recipient))continue;
-    await sendEmail(recipient,'Payment received | '+invoice.invoiceNumber,'<h2>Payment confirmed</h2><p>Thank you. Payment for invoice '+esc(invoice.invoiceNumber)+' has been confirmed by Stripe.</p><p>Company: '+esc(invoice.companyName)+'<br/>Project: '+esc(invoice.projectName)+'<br/>Billing month: '+esc(invoice.billingMonth)+'<br/>Invoice total: '+esc(invoice.currency)+' '+invoice.amount.toFixed(2)+'<br/>Reference: '+esc(invoice.stripeInvoiceId||'')+'</p>');
+    await sendEmail(recipient,'Payment received | '+invoice.invoiceNumber,'<h2>Payment confirmed</h2><p>Thank you. Payment for invoice '+esc(invoice.invoiceNumber)+' has been confirmed by Stripe.</p><p>Company: '+esc(invoice.companyName)+'<br/>Project: '+esc(invoice.projectName)+'<br/>Billing month: '+esc(invoice.billingMonth)+'<br/>Invoice total: '+esc(invoice.currency)+' '+invoice.amount.toFixed(2)+'<br/>Reference: '+esc(invoice.stripeInvoiceId||'')+'</p>'+ (recipient === client.trim().toLowerCase()
+      ? dashboardEmailLink('/dashboard?tab=invoices', 'View invoice in your dashboard')
+      : dashboardEmailLink('/admin/talent-requests?invoices=all', 'Open admin invoices')));
     await MonthlyInvoice.updateOne({_id:invoice._id},{$addToSet:{receiptDelivered:recipient}});
    }
    await MonthlyInvoice.updateOne({_id:invoice._id},{$set:{receiptPending:false,receiptNextAt:null},$push:{history:{action:'payment_confirmation_emailed',at:new Date(),by:'system',note:'Client and configured admin recipients'}}});

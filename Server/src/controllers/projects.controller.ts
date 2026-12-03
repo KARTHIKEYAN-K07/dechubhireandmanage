@@ -1,3 +1,4 @@
+import { clientTermsSchema, readContractSignature } from '../utils/contractSigning';
 import {sendProjectEquipmentCompletionEmail} from '../services/projectEquipmentCompletionEmail.service';
 import { uploadTaskAttachmentFile, removeTaskAttachmentFile } from '../services/taskAttachment.service';
 import { NextFunction, Request, Response } from 'express';
@@ -13,7 +14,7 @@ import { DemoBooking } from '../models/DemoBooking';
 import { Worker } from '../models/Worker';
 import { env } from '../config/env';
 import { AppError, Errors, created, ok } from '../utils/response';
-import { queueEmail as sendEmail } from '../utils/email';
+import { dashboardEmailLink, queueAdminDashboardEmail as sendAdminEmail, queueEmail as sendEmail } from '../utils/email';
 import { logger } from '../utils/logger';
 
 const teamMemberSchema = z.object({
@@ -23,6 +24,7 @@ const teamMemberSchema = z.object({
 });
 
 const projectSchema = z.object({
+  draftId: z.string().regex(/^[0-9a-f]{24}$/i).optional(),
   manualTalentContracts:z.boolean().default(false),
   talentRequestId: z.string().trim().min(1).optional(),
   companyId: z.string().trim().min(1).optional(),
@@ -32,6 +34,7 @@ const projectSchema = z.object({
   budget: z.coerce.number().min(0),
   currency: z.enum(['USD', 'INR', 'AED']),
   paymentTerms: z.string().trim().max(1200).default(''),
+  clientTerms: clientTermsSchema.optional(),
   startDate: z.string().datetime().optional().nullable(),
   targetEndDate: z.string().datetime().optional().nullable(),
   deliverables: z.array(z.string().trim().min(1).max(600)).max(50).default([]),
@@ -86,17 +89,15 @@ async function notifyWorkers(project: InstanceType<typeof Project>, title: strin
   await Promise.allSettled(workers.map((worker) => sendEmail(
     worker.email,
     title,
-    `<p>Hi ${worker.firstName},</p><p>${message}</p><p>Open Dechub-Bridge to view your project and assigned tasks.</p>`,
+    `<p>Hi ${worker.firstName},</p><p>${message}</p><p>Open Dechub-Bridge to view your project and assigned tasks.</p>${dashboardEmailLink(actionUrl, 'Open talent dashboard')}`,
   )));
 }
 
-async function sendAdminEmail(subject: string, message: string): Promise<void> {
-  const emails = getAdminEmails();
-  await Promise.allSettled(emails.map((email) => sendEmail(email, subject, `<p>${message}</p>`, { includeLogo: false })));
-}
+
 
 function serializeProject(project: InstanceType<typeof Project>) {
-  return project.toObject();
+  const {clientSignature, talentSignatures, ...visible} = project.toObject();
+  return visible;
 }
 
 async function serializeCompanyProjects(projects: Array<InstanceType<typeof Project>>) {
@@ -186,13 +187,27 @@ export async function createProject(req: Request, res: Response, next: NextFunct
     const workers = await Worker.find({ _id: { $in: uniqueWorkerIds }, status: { $ne: 'terminated' } }).select('_id');
     if (workers.length !== uniqueWorkerIds.length) throw new AppError('One or more selected team members are unavailable.', 400, 'INVALID_TEAM_MEMBER');
 
-    const project = await Project.create({
-      ...data,
+    const { draftId, ...fields } = data;
+    const draftFields = {
+      ...fields,
       deliveryMode,
       companyId: company._id,
       talentRequestId: talentRequestId ?? null,
       startDate,
       targetEndDate,
+    };
+    if (draftId) {
+      const draft = await Project.findOneAndUpdate(
+        { _id: draftId, companyId: company._id, talentRequestId: talentRequestId ?? null, status: 'draft' },
+        { $set: draftFields, $inc: { __v: 1 } },
+        { new: true, runValidators: true },
+      );
+      if (!draft) throw new AppError('The contract draft is no longer editable. Reload the request.', 409, 'DRAFT_CHANGED');
+      ok(res, serializeProject(draft));
+      return;
+    }
+    const project = await Project.create({
+      ...draftFields,
       createdByAdminEmail: req.user!.email,
     });
 
@@ -222,7 +237,7 @@ export async function sendProjectContract(req: Request, res: Response, next: Nex
   try {
     const project = await Project.findById(req.params.id);
     if (!project) throw Errors.NotFound('Project');
-    const revision = req.body?.revision ? z.object({version:z.number().int().min(0),title:z.string().trim().min(3).max(180),description:z.string().trim().min(1),scope:z.string().trim().min(1),budget:z.number().finite().min(0),currency:z.enum(['USD','INR','AED']),paymentTerms:z.string().trim().max(1200).default('')}).parse(req.body.revision) : null;
+    const revision = req.body?.revision ? z.object({version:z.number().int().min(0),title:z.string().trim().min(3).max(180),description:z.string().trim().min(1),scope:z.string().trim().min(1),budget:z.number().finite().min(0),currency:z.enum(['USD','INR','AED']),paymentTerms:z.string().trim().max(1200).default(''),clientTerms:clientTermsSchema.optional(),startDate:z.coerce.date().optional(),targetEndDate:z.coerce.date().optional(),deliverables:z.array(z.string().trim().min(1).max(600)).max(50).optional()}).parse(req.body.revision) : null;
     if (project.status === 'contract_sent' && !revision) { ok(res, { ...serializeProject(project), alreadySent: true }); return; }
     if (!['draft','contract_sent','active'].includes(project.status)) throw new AppError('This project cannot have its contract resent in its current status.',409,'INVALID_PROJECT_STATUS');
     if(project.contractSentAt && !revision) throw new AppError('Open the latest contract before resending.',409,'CONTRACT_VERSION_REQUIRED');
@@ -263,10 +278,12 @@ export async function sendProjectContract(req: Request, res: Response, next: Nex
     // Archive the exact previous terms and acceptance before publishing a new version.
     project.$where = {__v: project.__v};
     if(project.contractSentAt && !project.contractVersions?.length) {
-      project.contractVersions = [{version:project.contractVersion||0,title:project.title,description:project.description,scope:project.scope,budget:project.budget,currency:project.currency,paymentTerms:project.paymentTerms,deliverables:[...project.deliverables],teamMembers:project.teamMembers.map(m=>({workerId:m.workerId,role:m.role})),startDate:project.startDate,targetEndDate:project.targetEndDate,sentAt:project.contractSentAt,acceptedAt:project.clientAcceptedAt,acceptedBy:project.clientAcceptedBy}];
+      project.contractVersions = [{version:project.contractVersion||0,title:project.title,description:project.description,scope:project.scope,budget:project.budget,currency:project.currency,paymentTerms:project.paymentTerms,clientTerms:project.clientTerms,deliverables:[...project.deliverables],teamMembers:project.teamMembers.map(m=>({workerId:m.workerId,role:m.role})),startDate:project.startDate,targetEndDate:project.targetEndDate,sentAt:project.contractSentAt,acceptedAt:project.clientAcceptedAt,acceptedBy:project.clientAcceptedBy}];
     }
     if(revision) { const {version,...terms}=revision; Object.assign(project,terms); }
+    if (project.startDate && project.targetEndDate && project.targetEndDate < project.startDate) throw new AppError('End date must be on or after start date.', 422, 'INVALID_PROJECT_DATES');
     const isRevision=Boolean(project.contractSentAt);
+    if (isRevision && project.contractorAcceptances?.length) throw new AppError('A talent has signed this project. Create a new agreement for changes.', 409, 'TALENT_CONTRACT_ACCEPTED');
     project.contractVersion = (project.contractVersion || 0) + 1;
     if(!project.contractActivity)project.contractActivity=[];
     const activityAt=new Date();
@@ -276,7 +293,8 @@ export async function sendProjectContract(req: Request, res: Response, next: Nex
     project.contractSentAt = new Date();
     project.clientAcceptedAt = null;
     project.clientAcceptedBy = null;
-    project.contractVersions.push({version:project.contractVersion,title:project.title,description:project.description,scope:project.scope,budget:project.budget,currency:project.currency,paymentTerms:project.paymentTerms,deliverables:[...project.deliverables],teamMembers:project.teamMembers.map(m=>({workerId:m.workerId,role:m.role})),startDate:project.startDate,targetEndDate:project.targetEndDate,sentAt:project.contractSentAt,sentBy:req.user!.email,acceptedAt:null,acceptedBy:null});
+    project.clientSignature = undefined;
+    project.contractVersions.push({version:project.contractVersion,title:project.title,description:project.description,scope:project.scope,budget:project.budget,currency:project.currency,paymentTerms:project.paymentTerms,clientTerms:project.clientTerms,deliverables:[...project.deliverables],teamMembers:project.teamMembers.map(m=>({workerId:m.workerId,role:m.role})),startDate:project.startDate,targetEndDate:project.targetEndDate,sentAt:project.contractSentAt,sentBy:req.user!.email,acceptedAt:null,acceptedBy:null});
     project.markModified('contractVersions');
     project.increment();
     await project.save();
@@ -290,7 +308,7 @@ export async function sendProjectContract(req: Request, res: Response, next: Nex
       message: `The Dechub-Bridge project contract for ${project.title} is ready for your acceptance.`,
       actionUrl,
     });
-    void sendEmail(account.email, `Review project contract: ${project.title}`, `<p>Hi ${account.firstName},</p><p>Your Dechub-Bridge project contract is ready for review and acceptance.</p><p><strong>Project:</strong> ${project.title}</p><p><strong>Budget:</strong> ${project.currency} ${project.budget.toLocaleString()}</p><p>Open your dashboard to review and accept it.</p>`).catch(emailError => logger.error(`Project contract email failed for ${project._id.toString()}`, emailError));
+    void sendEmail(account.email, `Review project contract: ${project.title}`, `<p>Hi ${account.firstName},</p><p>Your Dechub-Bridge project contract is ready for review and acceptance.</p><p><strong>Project:</strong> ${project.title}</p><p><strong>Budget:</strong> ${project.currency} ${project.budget.toLocaleString()}</p>${dashboardEmailLink(actionUrl, 'Review project contract')}`).catch(emailError => logger.error(`Project contract email failed for ${project._id.toString()}`, emailError));
     ok(res, { ...serializeProject(project), emailQueued: true });
   } catch (error) {
     if (error instanceof AppError || error instanceof z.ZodError) {
@@ -322,6 +340,8 @@ export async function acceptProjectContract(req: Request, res: Response, next: N
 
     const viewedVersion = z.object({version:z.number().int().min(0).default(0)}).parse(req.body||{}).version;
     if(viewedVersion !== (project.contractVersion||0)) throw new AppError('This contract has been revised. Refresh and review the latest version before accepting.',409,'CONTRACT_VERSION_CONFLICT');
+    const signature = readContractSignature(req.body?.signature, Boolean(project.clientTerms), 1, account.email, String(viewedVersion));
+    if (signature) project.clientSignature = signature;
     project.$where = {__v:project.__v,status:'contract_sent'};
     project.increment();
     project.status = 'active';
@@ -336,7 +356,7 @@ export async function acceptProjectContract(req: Request, res: Response, next: N
 
 
     if(!project.manualTalentContracts) void notifyWorkers(project, 'Review your project contract', `The client has approved ${project.title}. Open Contracts in your contractor dashboard to review and accept.`, `/talent/dashboard?tab=contract&project=${project._id}`).catch(error => logger.error('Worker project contract email failed', error));
-    await sendAdminEmail(`Client accepted project: ${project.title}`, `${company.companyName ?? 'Client company'} accepted the project contract for ${project.title}.`);
+    void sendAdminEmail(`Client accepted project: ${project.title}`, `${company.companyName ?? 'Client company'} accepted the project contract for ${project.title}.`, project.talentRequestId).catch(error => logger.error('Client contract acceptance email failed', error));
     await CompanyNotification.create({
       companyId: company._id,
       projectId: project._id,
@@ -366,7 +386,7 @@ export async function recordClientContractActivity(req:Request,res:Response,next
     const result=await Project.updateOne(filter,{$push:{contractActivity:{event:input.event,version:input.version,at:new Date(),by:account.email,note:input.note||''}},$inc:{__v:1}});
     if(result.modifiedCount&&input.event==='changes_requested'){
       if(project.talentRequestId)await TalentRequest.updateOne({_id:project.talentRequestId,companyId:company._id},{$set:{unread:true}});
-      void sendAdminEmail('Contract changes requested: '+project.title,'The client requested changes to contract version '+input.version+'. Review the contract activity in Bridge.').catch(error=>logger.error('Contract change email failed',error));
+      void sendAdminEmail('Contract changes requested: '+project.title,'The client requested changes to contract version '+input.version+'.\nRequested changes: ' + input.note, project.talentRequestId).catch(error=>logger.error('Contract change email failed',error));
     }
     if(!result.modifiedCount&&input.event==='changes_requested')throw new AppError('The contract changed. Refresh and try again.',409,'CONTRACT_VERSION_CONFLICT');
     const latest=await Project.findOne({_id:project._id,companyId:company._id});
@@ -476,7 +496,7 @@ async function createAssignedTask(req: Request, res: Response, next: NextFunctio
         message: `You have been assigned "${task.title}" in ${project.title}.`,
         actionUrl: `/talent/dashboard?tab=projects&project=${project._id}&task=${task._id}`,
       })));
-      await Promise.all(workers.map((worker) => sendEmail(worker.email, `New task: ${task.title}`, `<p>Hi ${worker.firstName},</p><p>You have a new task in ${project.title}: <strong>${task.title}</strong>.</p>`)));
+      await Promise.all(workers.map((worker) => sendEmail(worker.email, `New task: ${task.title}`, `<p>Hi ${worker.firstName},</p><p>You have a new task in ${project.title}: <strong>${task.title}</strong>.</p>` + dashboardEmailLink('/talent/dashboard?tab=projects&project=' + project._id + '&task=' + task._id, 'Open assigned task'))));
 
     })().catch((error) => logger.error('Project task notification failed', { taskId: task._id.toString(), error }));
 
@@ -506,7 +526,7 @@ export async function submitProjectPayment(req: Request, res: Response, next: Ne
     project.paymentProofUrl = data.paymentProofUrl ?? null;
     project.paymentSubmittedAt = new Date();
     await project.save();
-    await sendAdminEmail(`Payment submitted: ${project.title}`, `Client payment reference ${data.paymentReference} was submitted for ${project.title}. Verify it in the admin dashboard.`);
+    await sendAdminEmail(`Payment submitted: ${project.title}`, `Client payment reference ${data.paymentReference} was submitted for ${project.title}. Verify it in the admin dashboard.`, project.talentRequestId);
     ok(res, serializeProject(project));
   } catch (error) { next(error); }
 }
@@ -524,14 +544,15 @@ export async function verifyProjectPayment(req: Request, res: Response, next: Ne
 
     await CompanyNotification.create({ companyId: project.companyId, projectId: project._id, type: 'project_completed', title: 'Payment confirmed', message: `Payment has been verified for ${project.title}.`, actionUrl: projectActionUrl(project._id.toString()) });
     await notifyWorkers(project, 'Payment confirmed', `Payment has been verified for ${project.title}.`);
-    await sendAdminEmail(`Payment confirmed: ${project.title}`, `Payment was verified for ${project.title}.`);
+    await sendAdminEmail(`Payment confirmed: ${project.title}`, `Payment was verified for ${project.title}.`, project.talentRequestId);
     ok(res, serializeProject(project));
   } catch (error) { next(error); }
 }
 
 async function serializeWorkerProject(project: InstanceType<typeof Project>, workerId: string) {
   const company = await Company.findById(project.companyId).select('companyName companyWebsite companyCountry addressLine1 addressCity');
-  const team = await Worker.find({ _id: { $in: project.teamMembers.map(member => member.workerId) } }).select('firstName lastName');
+  const team = await Worker.find({ _id: { $in: project.teamMembers.map(member => member.workerId) } }).select('firstName lastName email phone country kycStatus');
+  const signer = team.find(worker => String(worker._id) === workerId);
   const talentContract = project.teamMembers.find(member => String(member.workerId) === workerId)?.talentContract;
   const agreedAmount = project.teamMembers.find(member => String(member.workerId) === workerId)?.agreedAmount ?? null;
   const acceptance = project.contractorAcceptances?.find(entry => entry.workerId.toString() === workerId);
@@ -540,6 +561,9 @@ async function serializeWorkerProject(project: InstanceType<typeof Project>, wor
     deliverables: talentContract?.deliverables ?? project.deliverables, budget: agreedAmount ?? 0, agreedAmount, currency: project.currency,
     paymentTerms: talentContract?.paymentTerms ?? project.paymentTerms, startDate: project.startDate, targetEndDate: project.targetEndDate,
     status: project.status, createdAt: project.createdAt, teamMembers: project.teamMembers.map(member => ({ workerId: member.workerId, role: member.role })),
+    talentContractTerms: talentContract?.terms,
+    talentContractVersion: talentContract?.sentAt ? new Date(talentContract.sentAt).toISOString() : String(project.contractVersion || 0),
+    talentIdentity: signer ? { name: [signer.firstName, signer.lastName].filter(Boolean).join(' '), email: signer.email, phone: signer.phone, country: signer.country, kycStatus: signer.kycStatus } : undefined,
     talentContractAvailable: !project.manualTalentContracts||!!talentContract,
     clientAcceptedAt: project.clientAcceptedAt, contractorAcceptedAt: acceptance?.acceptedAt ?? null,
     deliveryCompletedAt: project.deliveryCompletedAt,
@@ -568,15 +592,20 @@ export async function acceptWorkerProjectContract(req: Request, res: Response, n
     const project = await Project.findOne({ _id: req.params.id, 'teamMembers.workerId': worker._id, clientAcceptedAt: { $ne: null }, status: { $in: ['active', 'payment_submitted'] } });
     if (!project) throw new AppError('This project contract is not available for your acceptance. The client must approve it first.', 409, 'CONTRACT_NOT_AVAILABLE');
     if(project.manualTalentContracts&&!project.teamMembers.find(m=>String(m.workerId)===String(worker._id))?.talentContract)throw new AppError('Admin has not sent your individual talent contract yet.',409,'TALENT_CONTRACT_NOT_SENT');
+    const talentTerms = project.teamMembers.find(member => String(member.workerId) === String(worker._id))?.talentContract;
+    const version = talentTerms?.sentAt ? new Date(talentTerms.sentAt).toISOString() : String(project.contractVersion || 0);
+    if ((req.body?.signature || talentTerms?.terms) && req.body?.version !== version) throw new AppError('The contract changed. Reload it before signing.', 409, 'CONTRACT_VERSION_CONFLICT');
+    const signature = readContractSignature(req.body?.signature, Boolean(talentTerms?.terms), 4, worker.email, version);
     const updated = await Project.findOneAndUpdate({
-      _id: project._id, 'teamMembers.workerId': worker._id, clientAcceptedAt: { $ne: null }, status: { $in: ['active', 'payment_submitted'] },
+      _id: project._id, ...(talentTerms?.sentAt ? { teamMembers: { $elemMatch: { workerId: worker._id, 'talentContract.sentAt': talentTerms.sentAt } } } : { 'teamMembers.workerId': worker._id, ...(signature ? { contractVersion: project.contractVersion ?? { $exists: false } } : {}) }), clientAcceptedAt: { $ne: null }, status: { $in: ['active', 'payment_submitted'] },
       'contractorAcceptances.workerId': { $ne: worker._id },
-    }, { $push: { contractorAcceptances: { workerId: worker._id, email: worker.email, acceptedAt: new Date() } } }, { new: true, runValidators: true });
-    const result = updated ?? await Project.findById(project._id);
+    }, { $push: { contractorAcceptances: { workerId: worker._id, email: worker.email, acceptedAt: new Date() }, ...(signature ? { talentSignatures: { workerId: worker._id, signature } } : {}) }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+    if (!updated && !project.contractorAcceptances?.some(entry => String(entry.workerId) === String(worker._id))) throw new AppError('The contract changed. Reload it before signing.', 409, 'CONTRACT_VERSION_CONFLICT');
+    const result = updated ?? project;
     if (!result) throw Errors.NotFound('Project');
     if (updated) {
       if (project.talentRequestId) await TalentRequest.updateOne({ _id: project.talentRequestId, companyId: project.companyId }, { $set: { unread: true } });
-      void sendAdminEmail('Contract approved by contractor: ' + project.title, worker.firstName + ' ' + worker.lastName + ' (' + worker.email + ') accepted the project contract for ' + project.title + '.').catch(error => logger.error('Contractor acceptance email failed', error));
+      void sendAdminEmail('Contract approved by contractor: ' + project.title, worker.firstName + ' ' + worker.lastName + ' (' + worker.email + ') accepted the project contract for ' + project.title + '.', project.talentRequestId).catch(error => logger.error('Contractor acceptance email failed', error));
       void CompanyNotification.create({ companyId: project.companyId, projectId: project._id, type: 'general', title: 'Contract approved by contractor', message: worker.firstName + ' ' + worker.lastName + ' accepted the contract for ' + project.title + '.', actionUrl: '/dashboard?tab=contracts#project-contract-' + project._id }).catch(error => logger.error('Contractor acceptance notification failed', error));
     }
     ok(res, await serializeWorkerProject(result, worker._id.toString()));

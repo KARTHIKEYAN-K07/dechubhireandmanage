@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../../components/common/AppLoader';
 import { useState } from 'react';
 import type { ContractorOnboardingData } from '../types/contractor.types';
 import { saveBankDetails } from '../api/contractor.api';
@@ -250,7 +251,7 @@ export default function Step4BankDetails({
           ← Back
         </button>
         <button type="button" className="cp-btn-primary" onClick={handleSubmit} disabled={loading}>
-          {loading ? <><span className="cp-spinner" /> Saving…</> : submitLabel}
+          {loading ? <><AppLoaderWheel compact /> Saving…</> : submitLabel}
         </button>
       </div>
     </div>

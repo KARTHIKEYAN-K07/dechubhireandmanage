@@ -1437,20 +1437,22 @@
   }
 
   .deel-clone-root .deel-promo-stat {
-    padding: 0 12px 56px;
+    padding: 0 12px 28px;
   }
 
   .deel-clone-root .deel-promo-stat__inner {
-    min-height: 188px;
+    min-height: clamp(140px, 43vw, 225px);
   }
 
   .deel-clone-root .deel-promo-stat__canvas {
     transform: translate(-50%, -55%);
-    font-size: clamp(126px, 40vw, 210px);
+    font-size: clamp(126px, 43vw, 225px);
   }
 
   .deel-clone-root .deel-promo-stat__headline {
-    font-size: clamp(28px, 8.2vw, 42px);
+    font-size: clamp(17px, 6.7vw, 38px);
+    white-space: nowrap;
+    text-wrap: nowrap;
     line-height: 0.98;
   }
 

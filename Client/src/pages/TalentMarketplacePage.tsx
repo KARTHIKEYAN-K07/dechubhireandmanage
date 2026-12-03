@@ -1,3 +1,4 @@
+import TalentAvailabilityBadge from '../components/common/TalentAvailabilityBadge';
 import { useEffect, useMemo, useState } from 'react';
 import './talent-marketplace.css';
 import { getMarketplaceTalent, type MarketplaceTalentProfile } from '../api/marketplace.api';
@@ -103,16 +104,27 @@ export default function TalentMarketplacePage({
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getMarketplaceTalent()
-      .then((profiles) => {
+    let active = true;
+    let request = 0;
+    function refresh() {
+      const id = ++request;
+      void getMarketplaceTalent().then(profiles => {
+        if (!active || id !== request) return;
         setTalentPool(profiles);
-        setLoading(false);
-      })
-      .catch((err) => {
-        const apiError = err as ApiError;
-        setError(apiError.message ?? 'Failed to load marketplace talent.');
-        setLoading(false);
+        setError('');
+      }).catch((error: ApiError) => {
+        if (active && id === request) setError(error.message ?? 'Failed to load marketplace talent.');
+      }).finally(() => {
+        if (active && id === request) setLoading(false);
       });
+    }
+
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
 
   useEffect(() => {
@@ -285,7 +297,7 @@ export default function TalentMarketplacePage({
 
                   <div className="tmp-badges">
                     {/* <span className="tmp-badge tmp-badge-strong">{formatRate(talent.rate, talent.currency)}</span> */}
-                    <span className="tmp-badge">{talent.availabilityLabel}</span>
+                    <TalentAvailabilityBadge label={talent.availabilityLabel} />
                   </div>
 
                   <p className="tmp-blurb">{talent.blurb}</p>

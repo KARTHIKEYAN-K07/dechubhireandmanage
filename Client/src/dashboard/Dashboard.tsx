@@ -89,6 +89,12 @@ function getDashboardPageFromQuery(initialPage: DashboardPage, hireRequestId: st
   return hireRequestId ? 'workers' : initialPage;
 }
 
+function getHiringProfileFromQuery(): string {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('tab') !== 'hiring' || params.get('hiringView') !== 'marketplace') return '';
+  return params.get('profile')?.trim() ?? '';
+}
+
 function getHiringViewFromQuery(): HiringView {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab')?.trim() ?? '';
@@ -96,7 +102,7 @@ function getHiringViewFromQuery(): HiringView {
 
   if (tab === 'marketplace') return 'marketplace';
   if (tab !== 'hiring') return 'overview';
-  if (hiringView === 'marketplace') return 'marketplace';
+  if (hiringView === 'marketplace') return getHiringProfileFromQuery() ? 'profile' : 'marketplace';
   if (hiringView === 'requests') return 'requests';
   return 'overview';
 }
@@ -296,18 +302,21 @@ export default function Dashboard({
   const [analyticsOpen, setAnalyticsOpen] = useState(() => new URLSearchParams(window.location.search).get('tab') === 'analytics');
   const [hiringOpen, setHiringOpen] = useState(() => ['hiring', 'marketplace'].includes(new URLSearchParams(window.location.search).get('tab') || ''));
   const [hiringView, setHiringView] = useState<HiringView>(() => getHiringViewFromQuery());
-  const [selectedMarketplaceProfileId, setSelectedMarketplaceProfileId] = useState('');
+  const [selectedMarketplaceProfileId, setSelectedMarketplaceProfileId] = useState(getHiringProfileFromQuery);
   const [marketplaceCheckoutSelection, setMarketplaceCheckoutSelection] = useState<MarketplaceCheckoutSelection | null>(null);
   const [hiringReturnView, setHiringReturnView] = useState<'marketplace' | 'requests'>('marketplace');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [signupStep, setSignupStep] = useState<number | null>(null);
   const [setupBannerLoading, setSetupBannerLoading] = useState(true);
-  const [oauthNotice] = useState(() => {
-    const notice = sessionStorage.getItem('dechub_oauth_notice');
+  const [oauthNotice, setOauthNotice] = useState(() => sessionStorage.getItem('dechub_oauth_notice'));
+
+  useEffect(() => {
+    if (!oauthNotice) return;
     sessionStorage.removeItem('dechub_oauth_notice');
-    return notice;
-  });
+    const timer = window.setTimeout(() => setOauthNotice(null), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [oauthNotice]);
 
   useEffect(() => {
     const nextPage = getDashboardPageFromQuery(initialPage, initialHireRequestId);
@@ -325,6 +334,11 @@ export default function Dashboard({
     } else {
       params.delete('hiringView');
     }
+    if (page === 'hiring' && hiringView === 'profile' && selectedMarketplaceProfileId) {
+      params.set('profile', selectedMarketplaceProfileId);
+    } else {
+      params.delete('profile');
+    }
     if (page !== 'workers') {
       params.delete('hireRequest');
     }
@@ -334,7 +348,7 @@ export default function Dashboard({
     if (currentUrl !== nextUrl) {
       window.history.replaceState({}, '', nextUrl);
     }
-  }, [hiringView, page, analyticsView]);
+  }, [hiringView, page, analyticsView, selectedMarketplaceProfileId]);
 
   useEffect(() => { if (page === 'hiring') setHiringOpen(true); if (page === 'analytics') setAnalyticsOpen(true); }, [page]);
 
@@ -454,9 +468,9 @@ export default function Dashboard({
       )}
       <aside className={`db-sidebar${mobileNavOpen ? ' db-sidebar-open' : ''}`}>
         <div className="db-sidebar-logo">
-          <div className="db-platform-logo">
+          <a className="db-platform-logo" href="https://dechub.ai/" aria-label="Bridge homepage">
             <img src="/dechub-assets/email/bridge-logo-email.png" alt="Bridge" />
-          </div>
+          </a>
         </div>
 
         <div className="db-company-switcher">

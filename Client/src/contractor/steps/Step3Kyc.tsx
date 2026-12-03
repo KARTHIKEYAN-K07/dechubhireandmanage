@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../../components/common/AppLoader';
 import { useState, useCallback } from 'react';
 import type { ContractorOnboardingData } from '../types/contractor.types';
 import { uploadKyc } from '../api/contractor.api';
@@ -254,7 +255,7 @@ export default function Step3KYC({
         </button>
         <button type="button" className="cp-btn-primary" onClick={handleSubmit} disabled={loading}>
           {loading
-            ? <><span className="cp-spinner" /> Uploading…</>
+            ? <><AppLoaderWheel compact /> Uploading…</>
             : submitLabel}
         </button>
       </div>

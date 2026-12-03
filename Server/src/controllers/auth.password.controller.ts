@@ -42,9 +42,7 @@ body{font-family:'DM Sans',Arial,sans-serif;background:#f8fafc;margin:0;padding:
 h1{font-size:22px;font-weight:800;margin:0 0 12px;letter-spacing:-.3px}
 p{font-size:14px;color:#475569;line-height:1.7;margin:0 0 16px}
 .btn{display:inline-block;background:#0a1628;color:#fff;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;font-size:14px;margin:8px 0 24px}
-.url-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;font-family:monospace;font-size:12px;color:#64748b;word-break:break-all;margin-bottom:20px}
 .note{font-size:12px;color:#94a3b8;border-top:1px solid #f1f4f9;padding-top:16px;margin-top:16px}
-.footer{background:#f8fafc;padding:20px 40px;font-size:12px;color:#94a3b8}
 </style></head>
 <body>
 <div class="wrap">
@@ -54,13 +52,11 @@ p{font-size:14px;color:#475569;line-height:1.7;margin:0 0 16px}
     <p>Hi ${firstName},</p>
     <p>We received a request to reset the password for your Dechub account. Click the button below to choose a new password:</p>
     <a href="${resetUrl}" class="btn">Reset my password</a>
-    <p>Or copy and paste this URL into your browser:</p>
-    <div class="url-box">${resetUrl}</div>
     <div class="note">
       This link expires in <strong>1 hour</strong>. If you did not request a password reset, you can safely ignore this email and your password will not change.
     </div>
+    <p style="margin-top:16px">Regards,<br/>Bridge</p>
   </div>
-  <div class="footer">&copy; ${new Date().getFullYear()} Dechub Pvt. Ltd. | Bengaluru, India</div>
 </div>
 </body>
 </html>`.trim();

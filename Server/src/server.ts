@@ -1,3 +1,4 @@
+import { startClientDecisionReminders } from './services/clientDecisionReminders.service';
 import {startEmailQueue} from './services/emailQueue.service';
 import {startITAccessAdminEmails} from './services/itAccessAdminEmail.service';
 import {startStripeReconciliation} from './services/monthlyStripe.service';
@@ -26,6 +27,7 @@ async function bootstrap(): Promise<void> {
   configureDns();
   await connectDB();
   startEmailQueue();
+  if (env.NODE_ENV === 'production') startClientDecisionReminders();
   startITAccessAdminEmails();
   startMonthlyInvoiceEmails();
   startStripePaymentEmails();

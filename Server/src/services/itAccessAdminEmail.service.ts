@@ -2,7 +2,7 @@ import {ITAccessRequest} from '../models/ITAccessRequest';
 import {Project} from '../models/Project';
 import {Worker} from '../models/Worker';
 import {Company} from '../models/Company';
-import {sendEmail} from '../utils/email';
+import {adminTalentRequestPath, dashboardEmailLink, sendEmail} from '../utils/email';
 import {env} from '../config/env';
 import {escapeMessageHtml as esc} from './messageAlerts.service';
 import {logger} from '../utils/logger';
@@ -25,7 +25,7 @@ export async function processITAccessAdminEmails(){
    const event=entry.sender==='client'?(entry.status?'Client replied and updated status':'Client replied'):'Contractor replied';
    const status=entry.status||entry.previousStatus||'pending';
    const rows=[['Company',company?.companyName||'Company'],['Project',project?.title||String(request.projectId)],['Contractor',[worker?.firstName,worker?.lastName].filter(Boolean).join(' ')||'Contractor'],['Contractor email',worker?.email||'Not available'],['Event',event],['Sent by',entry.name],['Status',label(status)],...(entry.status?[['Previous status',label(entry.previousStatus||'pending')]]:[]),['Time (India)',entry.createdAt!.toLocaleString('en-GB',{timeZone:'Asia/Kolkata'})],['Request reference',String(request._id)]];
-   const html='<h2>IT access update</h2><table>'+rows.map(([key,value])=>'<tr><th style="text-align:left;padding:6px 16px 6px 0">'+esc(key)+'</th><td>'+esc(value)+'</td></tr>').join('')+'</table><h3>Original contractor request</h3><p style="white-space:pre-wrap">'+esc(request.message)+'</p><h3>'+esc(event)+'</h3><p style="white-space:pre-wrap">'+esc(entry.text)+'</p><p>This update was saved in the project’s IT access conversation.</p>';
+   const html='<h2>IT access update</h2><table>'+rows.map(([key,value])=>'<tr><th style="text-align:left;padding:6px 16px 6px 0">'+esc(key)+'</th><td>'+esc(value)+'</td></tr>').join('')+'</table><h3>Original contractor request</h3><p style="white-space:pre-wrap">'+esc(request.message)+'</p><h3>'+esc(event)+'</h3><p style="white-space:pre-wrap">'+esc(entry.text)+'</p><p>This update was saved in the project’s IT access conversation.</p>'+dashboardEmailLink(adminTalentRequestPath(project?.talentRequestId), 'Open Bridge admin dashboard');
    for(const recipient of recipients){
     if(entry.adminEmailDelivered.includes(recipient))continue;
     await sendEmail(recipient,'IT access: '+event+' | '+(project?.title||'Project'),html);

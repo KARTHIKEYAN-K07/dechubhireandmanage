@@ -1,3 +1,4 @@
+import type { ClientContractTerms, SignatureInput, TalentContractTerms } from '../components/ContractSignatureDialog';
 import { api, ApiResponse, normalizeError, unwrapApiData } from './client';
 import { contractorApi } from '../contractor/api/contractor.api';
 
@@ -31,6 +32,10 @@ export interface DeliveryProject {
   contractVersions?:Array<{version:number;title:string;description:string;scope:string;budget:number;currency:string;paymentTerms:string;sentAt:string;acceptedAt?:string|null;acceptedBy?:string|null}>;
   deliveryMode?:'client_managed'|'bridge_managed';
   talentContractAvailable?:boolean;
+  clientTerms?: ClientContractTerms;
+  talentContractTerms?: TalentContractTerms;
+  talentContractVersion?: string;
+  talentIdentity?: { name: string; email: string; phone?: string | null; country?: string; kycStatus?: string };
   invoiceBillingMonth?:string;
   agreedAmount?: number | null;
   teamDirectory?: { workerId: string; name: string; role: string; status: string; isSelf: boolean }[];
@@ -59,7 +64,7 @@ async function companyRequest<T>(request: Promise<{ data: ApiResponse<T> }>): Pr
   try { return unwrapApiData((await request).data); } catch (error) { throw normalizeError(error); }
 }
 export const getCompanyProjects = () => companyRequest<DeliveryProject[]>(api.get('/company/projects'));
-export const acceptProjectContract = (id: string, version = 0) => companyRequest<DeliveryProject>(api.post(`/company/projects/${id}/accept-contract`,{version}));
+export const acceptProjectContract = (id: string, version = 0, signature?: SignatureInput) => companyRequest<DeliveryProject>(api.post(`/company/projects/${id}/accept-contract`,{version,signature}));
 export const getCompanyProjectTasks = (id: string) => companyRequest<DeliveryTask[]>(api.get(`/company/projects/${id}/tasks`));
 export const createCompanyProjectTask = (id: string, payload: { title: string; description: string; assigneeWorkerIds: string[]; priority: 'low' | 'medium' | 'high'; dueDate?: string | null }, attachment?: File) => {
  if (!attachment) return companyRequest<DeliveryTask>(api.post('/company/projects/'+id+'/tasks',payload));
@@ -78,6 +83,8 @@ export const getTeamMemberProjectTasks = (id: string) => contractorRequest<Deliv
 export const updateTeamMemberProjectTask = (id: string, payload: { status: ProjectTaskStatus; completionNote?: string }) => contractorRequest<DeliveryTask>(contractorApi.patch(`/project-tasks/${id}`, payload));
 
 export interface CreateDeliveryProjectPayload {
+  draftId?: string;
+  clientTerms?: ClientContractTerms;
   manualTalentContracts?:boolean;
   startDate?: string | null;
   targetEndDate?: string | null;
@@ -94,9 +101,9 @@ export interface CreateDeliveryProjectPayload {
 
 export const createAdminProject = (payload: CreateDeliveryProjectPayload) => companyRequest<DeliveryProject>(api.post('/admin/projects', payload));
 export const getAdminProjects = (requestId?:string) => companyRequest<DeliveryProject[]>(api.get('/admin/projects',{params:{requestId}}));
-export const sendAdminProjectContract = (id: string, revision?: {version:number;title:string;description:string;scope:string;budget:number;currency:string;paymentTerms:string}) => companyRequest<DeliveryProject>(api.post(`/admin/projects/${id}/send-contract`,{revision}));
+export const sendAdminProjectContract = (id: string, revision?: {version:number;title:string;description:string;scope:string;budget:number;currency:string;paymentTerms:string;clientTerms?:ClientContractTerms;startDate?:string;targetEndDate?:string;deliverables?:string[]}) => companyRequest<DeliveryProject>(api.post(`/admin/projects/${id}/send-contract`,{revision}));
 
-export const acceptTeamMemberProjectContract = (id: string) => contractorRequest<DeliveryProject>(contractorApi.post(`/projects/${id}/accept-contract`));
+export const acceptTeamMemberProjectContract = (id: string, version?: string, signature?: SignatureInput) => contractorRequest<DeliveryProject>(contractorApi.post(`/projects/${id}/accept-contract`,{version,signature}));
 
 export const completeTeamMemberProject = (id: string) => contractorRequest<DeliveryProject>(contractorApi.post(`/projects/${id}/complete`));
 

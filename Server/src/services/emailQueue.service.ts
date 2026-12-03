@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import {Invoice} from '../models/Invoice';
 import {EmailJob} from '../models/EmailJob';
 import {EquipmentRequest} from '../models/EquipmentRequest';
@@ -5,12 +6,16 @@ import {ITAccessRequest} from '../models/ITAccessRequest';
 import {sendEmail} from '../utils/email';
 import {logger} from '../utils/logger';
 export type EmailTracking={kind:'equipment_admin'|'equipment_return'|'equipment_response'|'it_request'|'invoice_admin'|'invoice_client';recordId:string;expectedStatus?:string;version?:Date};
-type Options={expiresAt?:Date;priority?:number;includeLogo?:boolean;attachments?:{filename:string;content:Buffer;contentType?:string}[];tracking?:EmailTracking};
+type Options={deduplicationId?:Types.ObjectId;expiresAt?:Date;priority?:number;includeLogo?:boolean;attachments?:{filename:string;content:Buffer;contentType?:string}[];tracking?:EmailTracking};
 export async function queueEmail(to:string|string[],subject:string,html:string,options:Options={}){
  const recipients=[...new Set((Array.isArray(to)?to:[to]).map(v=>v.trim().toLowerCase()).filter(Boolean))];
  if(!recipients.length)throw Error('Email recipient is unavailable.');
  if((options.attachments||[]).reduce((n,a)=>n+a.content.length,0)>12*1024*1024)throw Error('Email attachments exceed the queue size limit.');
- await EmailJob.create({to:recipients,subject,html,expiresAt:options.expiresAt,priority:options.priority||0,includeLogo:options.includeLogo!==false,attachments:options.attachments||[],tracking:options.tracking});
+ const entry={to:recipients,subject,html,expiresAt:options.expiresAt,priority:options.priority||0,includeLogo:options.includeLogo!==false,attachments:options.attachments||[],tracking:options.tracking};
+ if(options.deduplicationId){
+  try{await EmailJob.updateOne({_id:options.deduplicationId},{$setOnInsert:entry},{upsert:true,timestamps:false});}
+  catch(error){if((error as {code?:number}).code!==11000)throw error;}
+ }else await EmailJob.create(entry);
  // Return after durable enqueue, never after SMTP delivery.
  setImmediate(()=>void processEmailQueue().catch(error=>logger.error('Email queue failed',error)));
 }

@@ -1,3 +1,4 @@
+import AppLoader from '../common/AppLoader';
 import ClientSignupTerms from '../ClientSignupTerms';
 import ActionButton from '../common/ActionButton';
 import { ArrowIcon, EyeIcon, GoogleIcon, MailIcon } from '../common/Icons';
@@ -12,7 +13,7 @@ export default function Step1Account({ state, handlers }: { state: AppState; han
     return (
       <section className="card screen active">
         <div className="card-icon bg-indigo">🏢</div>
-        <h2 className="card-title">Loading...</h2>
+        <h2 className="card-title"><AppLoader variant="compact" label="Loading" /></h2>
         <p className="card-sub">Preparing your signup form...</p>
       </section>
     );

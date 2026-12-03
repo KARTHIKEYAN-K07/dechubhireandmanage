@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../common/AppLoader';
 import { AppHandlers, AppState } from '../../types/signup';
 import ActionButton from '../common/ActionButton';
 import { ArrowIcon } from '../common/Icons';
@@ -89,7 +90,7 @@ export default function Step4Kyb({ state, handlers }: Props) {
             display: 'flex', justifyContent: 'space-between',
             fontSize: 12, color: '#64748b', marginBottom: 6,
           }}>
-            <span>Uploading documents…</span>
+            <span><AppLoaderWheel compact /> Uploading documents…</span>
             <span>{kybUploadPct}%</span>
           </div>
           <div style={{ height: 4, background: '#e2e8f0', borderRadius: 99, overflow: 'hidden' }}>
@@ -108,9 +109,7 @@ export default function Step4Kyb({ state, handlers }: Props) {
           display: 'flex', alignItems: 'center', gap: 10,
           padding: '12px 0', marginBottom: 16, color: '#64748b', fontSize: 13,
         }}>
-          <div className="spinner" style={{
-            borderTopColor: '#0a1628', borderColor: '#e2e8f0', flexShrink: 0,
-          }} />
+          <AppLoaderWheel compact />
           Waiting for Stripe Identity to process your documents…
         </div>
       )}

@@ -1,3 +1,4 @@
+import { AppLoaderWheel } from '../components/common/AppLoader';
 import ClientSignupTerms,{CLIENT_TERMS_VERSION} from '../components/ClientSignupTerms';
 import { useEffect, useMemo, useState } from 'react';
 import './company-auth.css';
@@ -442,7 +443,7 @@ export default function CompanyAuthPage({
 
             <div>{isSignupMode&&<ClientSignupTerms accepted={termsAccepted} onChange={value=>{setTermsAccepted(value);setFieldErrors(previous=>{const next={...previous};delete next.termsAccepted;return next;});}} error={fieldErrors.termsAccepted}/>}</div>
             <button className="cap-submit" onClick={handleSubmit} disabled={loading}>
-              {loading ? 'Please wait...' : pageCopy.button}
+              {loading ? <><AppLoaderWheel compact /> Please wait</> : pageCopy.button}
             </button>
 
             <div className="cap-switch">
